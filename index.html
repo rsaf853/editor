@@ -507,7 +507,7 @@ function build0(){
  const cwid=Math.max(80,W-2*mx-(col?(S.imBleed?Math.max(0,S.imSize+IMG_GAP-mx):colW):0));
  const cx=col&&S.imPos==='left'?(S.imBleed?S.imSize+IMG_GAP:mx+colW):mx;
  // 대사 이름 칸 폭: 문서 전체에서 가장 긴 이름 기준
- let nameW=0;blocks.forEach(b=>{if(b.k==='dlg'){const sn=size*(SECRET_R?.825:SECRET_F?.75:.78),w=SECRET?[...secNameTxt(b.name)].reduce((a,c)=>a+cw(c,fontOf(SECRET_R?600:700,sn))-.045*sn,0):advs(b.name,fontOf(1,nameSize())).reduce((a,c)=>a+c,0)-S.ls;nameW=Math.max(nameW,w)}});
+ let nameW=0;blocks.forEach(b=>{if(b.k==='dlg'){const sn=size*(SECRET_R?.825:SECRET_F?.75:.78),w=SECRET?[...secNameTxt(b.name)].reduce((a,c)=>a+cw(c,fontOf(SECRET_R?600:700,sn))+(SECRET_R?-.7:-.045*sn),0):advs(b.name,fontOf(1,nameSize())).reduce((a,c)=>a+c,0)-S.ls;nameW=Math.max(nameW,w)}});
  let nameCol;
  if(SECRET){/* E 처럼: 이름 칸 3.2em, 이름은 칸 오른쪽에 붙고 그 옆에 연한 세로선, 글은 그 뒤 .9em */
   const fn=size*(SECRET_R?.825:SECRET_F?.75:.78),r0=SECRET_F?size*3.2:size*3.2-1.3*fn,fx=nameW?Math.max(0,Math.ceil(nameW)+2-r0):0;
@@ -662,7 +662,7 @@ function draw0(ctx,p,total,scale){
    if(!it.qJoin)ctx.fillRect(ox,y-QP-1.5,p.cwid,1.5);
    if(!(nx&&nx.k==='line'&&nx.quote&&nx.qJoin))ctx.fillRect(ox,y+it.h+QP,p.cwid,1.5)}
   else if(!SECRET_R){ctx.fillStyle=S.cAccent;const top=it.qJoin?y-it.gapUsed:y;ctx.fillRect(ox,top,SECRET_F?2.5:2,y+it.h-top)}}
-  if(it.name&&SECRET){const ns=S.size*(SECRET_R?.825:SECRET_F?.75:.78),f=fontOf(SECRET_R?600:700,ns),dh=SECRET_F?it.h:ns*1.6,nb=SECRET_K?base:y+dh/2+ns*.36,nm=[...secNameTxt(it.name)],sp=-.045*ns,a=nm.map(c=>cw(c,f)+sp);
+  if(it.name&&SECRET){const ns=S.size*(SECRET_R?.825:SECRET_F?.75:.78),f=fontOf(SECRET_R?600:700,ns),dh=SECRET_F?it.h:ns*1.6,nb=SECRET_K?base:y+dh/2+ns*.36,nm=[...secNameTxt(it.name)],sp=SECRET_R?-.7:-.045*ns,a=nm.map(c=>cw(c,f)+sp);
    ctx.font=f;ctx.fillStyle=SECRET_R?S.cSub:S.cAccent;let nx=ox;nm.forEach((ch,i)=>{fillG(ctx,ch,nx,nb,f,ns);nx+=a[i]});
    if(SECRET_K){ctx.fillStyle=mixHex(S.bg,S.cSub,.41);const dl=S.size*1.25;ctx.fillRect(ox+F_ND-1.5,y+(it.h-dl)/2,1.5,dl)}}
   else if(it.name){const ns=nameSize(),nb=y+it.h/2+ns*.36;/* 줄 가운데 기준은 그대로 */ctx.font=fontOf(1,ns);ctx.fillStyle=S.cAccent;const a=advs(it.name,ctx.font);let nx=ox;[...it.name].forEach((ch,i)=>{fillG(ctx,ch,nx,nb,ctx.font,ns);nx+=a[i]})}
@@ -775,41 +775,47 @@ function secretWrap(fn){
 /* ===== R: 룩과 나이트 =====
    아래 줄 위로 흰 룩이 쪽마다 조금씩 가고, 나이트는 오른쪽 끝에서 기다리다 마지막 쪽에서 룩을 뛰어넘어 착지.
    쪽번호는 왼쪽(N — M), 이름 × 출처는 끝 쪽 오른쪽. 한 장짜리는 점프 직전 모습(점선)으로 출처만. 좌표는 폭 650(여백 75) 기준을 본문 폭에 맞춰 늘림 */
+const PF_CSS=FONTS.pretendard.css; /* 하단 쪽번호·출처는 폰트를 바꿔도 프리텐다드 고정 */
 const R_ROOK='M3 23.2V20H4.6L5.6 11.2H4.4V4.2H7V6.6H8.7V4.2H11.3V6.6H13V4.2H15.6V11.2H14.4L15.4 20H17V23.2Z';
 const R_KN='M3 23.2V20H5.2L7.8 12.8L3 10.4V8L9.2 2.6L15 8.6L16.4 20H17V23.2Z';
 function drawRook(ctx,p,total){
  const H=p.H,L=p.cx,R=p.cx+p.cwid,mx=x=>L+(x-75)*(R-L)/650,Y=H-69,TY=H-40,css=FONTS[S.font].css,dk=isDark(S.bg);
- const N=total,i=p.idx,single=N===1,last=!single&&i===N-1,RE=620,LD=390,KH=718;
+ const N=total,i=p.idx,single=N===1,last=!single&&i===N-1,RE=620,KH=718,PS=.9;
+ /* 착지: 마지막 두 눈금 사이 칸의 2/3 지점 (한 장짜리는 5쪽 기준 간격) */
+ const NN=Math.max(N,2),LDa=82+(RE-82)*(NN-2)/(NN-1),LD=single?82+(RE-82)*3/4+(RE-82)/4*2/3:LDa+(RE-LDa)*2/3,pen=!single&&i===N-2;
  const t=single?1:i/(N-1),xr=mx(82+(RE-82)*t),xk=last?mx(LD):mx(KH);
  const lnc=mixHex(S.bg,S.cSub,.41),ac=S.cAccent,sb=S.cSub;
  ctx.save();ctx.textBaseline='alphabetic';
  const bar=(x,w,c)=>{ctx.fillStyle=c;ctx.fillRect(x,Y-.5,w,1)};
  const tick=(x,on)=>{ctx.fillStyle=on?ac:sb;ctx.fillRect(x-.6,Y,1.2,6)};
- bar(L,R-L,lnc);bar(L,xr-L,ac);
- if(N>=8)for(let j=0;j<N;j++)tick(mx(82+(RE-82)*j/(N-1)),j<=i);
- if(single){tick(mx(KH),true);tick(mx(LD),false)}else{if(!last)tick(mx(KH),false);tick(mx(LD),last)}
+ /* 줄은 첫 눈금 자리(82)에서 나이트 대기 자리(718)까지 · 쪽마다 눈금(맨 왼쪽 제외) · 착지 눈금은 마지막 바로 전 쪽에만 */
+ bar(mx(82),mx(KH)-mx(82),lnc);bar(mx(82),xr-mx(82),ac);
+ if(!single&&(R-L)/650*(RE-82)/(N-1)>=4)for(let j=1;j<N;j++)tick(mx(82+(RE-82)*j/(N-1)),j<=i);
+ if(single){tick(mx(LD),false)}else if(pen)tick(mx(LD),false);
  /* 점프 길: 점선 = 앞으로 갈 길, 진한 선 = 지나온 길 */
- const tp=Y-26,top=tp-16,a=mx(KH),b=mx(LD);
+ const tp=Y-(5+20.6*PS),top=tp-16,a=mx(KH),b=mx(LD);
  ctx.beginPath();
- if(last){ctx.moveTo(a,Y-5);ctx.lineTo(a,top);ctx.lineTo(b,top);ctx.lineTo(b,tp);ctx.strokeStyle=ac;ctx.lineWidth=1.4;ctx.setLineDash([])}
- else{ctx.moveTo(a,tp);ctx.lineTo(a,top);ctx.lineTo(b,top);ctx.lineTo(b,Y-15);ctx.strokeStyle=sb;ctx.lineWidth=1;ctx.setLineDash([2,4])}
+ if(!(single||pen||last)){}
+ else if(last){ctx.moveTo(a,Y);ctx.lineTo(a,top);ctx.lineTo(b,top);ctx.lineTo(b,tp);ctx.strokeStyle=ac;ctx.lineWidth=1.4;ctx.setLineDash([])}
+ else{ctx.moveTo(a,tp);ctx.lineTo(a,top);ctx.lineTo(b,top);ctx.lineTo(b,Y-15*PS);ctx.strokeStyle=sb;ctx.lineWidth=1;ctx.setLineDash([2,4])}
  ctx.lineJoin='miter';ctx.lineCap='butt';ctx.stroke();ctx.setLineDash([]);
  /* 말: 윤곽선 양쪽에 1px 테두리, 바닥이 아래 줄과 겹침 */
- bar(xr-7,14,ac);
- const piece=(d,x,fill)=>{ctx.save();ctx.translate(x-10,Y-23.2);const pa=new Path2D(d);ctx.fillStyle=fill;ctx.fill(pa);ctx.strokeStyle=ac;ctx.lineWidth=1;ctx.lineJoin='round';ctx.stroke(pa);ctx.restore()};
+ bar(xr-7*PS,14*PS,ac);
+ const piece=(d,x,fill)=>{ctx.save();ctx.translate(x,Y);ctx.scale(PS,PS);ctx.translate(-10,-23.2);const pa=new Path2D(d);ctx.fillStyle=fill;ctx.fill(pa);ctx.strokeStyle=ac;ctx.lineWidth=1/PS;ctx.lineJoin='round';ctx.stroke(pa);ctx.restore()};
  piece(R_ROOK,xr,dk?ac:'#ffffff');piece(R_KN,xk,dk?S.bg:ac);
  /* 글자 */
  const wd=(str,f)=>str?advs(str,f).reduce((q,c)=>q+c,0)-S.ls:0;
  const put=(str,x,y,f,c)=>{ctx.font=f;ctx.fillStyle=c;const ad=advs(str,f);[...str].forEach((ch,j)=>{ctx.fillText(ch,x,y);x+=ad[j]})};
- if(p.numOn){const fs=S.size*.7,fN=`500 ${fs}px ${css}`,fR=`400 ${fs}px ${css}`,g=fs*.57,a1=String(i+1),b1=String(N);let x=L;
+ const NLS=-.7,wdN=(str,f)=>{if(!str)return 0;ctx.font=f;return [...str].reduce((q,c)=>q+ctx.measureText(c).width+NLS,0)-NLS},putN=(str,x,y,f,c)=>{ctx.font=f;ctx.fillStyle=c;[...str].forEach(ch=>{ctx.fillText(ch,x,y);x+=ctx.measureText(ch).width+NLS})};
+ if(p.numOn){const fs=S.size*.7,fN=`500 ${fs}px ${PF_CSS}`,fR=`400 ${fs}px ${PF_CSS}`,g=fs*.57,a1=String(i+1),b1=String(N);let x=L;
   put(a1,x,TY,fN,ac);x+=wd(a1,fN)+S.ls+g;put('—',x,TY,fR,sb);x+=wd('—',fR)+S.ls+g;put(b1,x,TY,fR,sb)}
  const nm=S.fName.trim(),sr=S.fSrc.trim();
- if(p.hasSrc&&(last||single)&&(nm||sr)){const fs=S.size*.75,fB=`600 ${fs}px ${css}`,w1=wd(nm,fB),w2=wd(sr,fB),g=7,xs=6.6;
+ if(p.hasSrc&&(last||single)&&(nm||sr)){const fs=S.size*.75,fB=`600 ${fs}px ${PF_CSS}`,w1=wdN(nm,fB),w2=wdN(sr,fB),g=7,xs=6.6;
   if(nm&&sr){const x0=R-(w1+g+xs+g+w2),cx=x0+w1+g+xs/2,cy=TY-fs*.31;
-   put(nm,x0,TY,fB,ac);
+   putN(nm,x0,TY,fB,ac);
    ctx.strokeStyle=sb;ctx.lineWidth=1.5;ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(cx-3.3,cy-3.3);ctx.lineTo(cx+3.3,cy+3.3);ctx.moveTo(cx+3.3,cy-3.3);ctx.lineTo(cx-3.3,cy+3.3);ctx.stroke();
-   put(sr,R-w2,TY,fB,ac)}
-  else{const t1=nm||sr;put(t1,R-wd(t1,fB),TY,fB,ac)}}
+   putN(sr,R-w2,TY,fB,ac)}
+  else{const t1=nm||sr;putN(t1,R-wdN(t1,fB),TY,fB,ac)}}
  ctx.restore();
 }
 
@@ -825,12 +831,12 @@ function drawFrame(ctx,p,total){
  const mw=(t,f)=>{ctx.font=f;return ctx.measureText(t).width};
  ctx.textBaseline='alphabetic';
  /* 쪽번호 (위 테두리 오른쪽) */
- const nf=S.size*.72,fnB=`600 ${nf}px ${css}`,fnR=`400 ${nf}px ${css}`;
+ const nf=S.size*.72,fnB=`600 ${nf}px ${PF_CSS}`,fnR=`400 ${nf}px ${PF_CSS}`;
  let gapT=null,pn=null;
  if(p.numOn){const a=String(p.idx+1),b=S.fNumFmt==='n'?'':` / ${total}`,wa=mw(a,fnB),tw=wa+(b?mw(b,fnR):0),xr=W-ins-1.4*nf-.7*nf,x0=xr-tw;
   pn={a,b,wa,x0,y:ins+fl/2+nf*.36};gapT=[x0-.7*nf,xr+.7*nf]}
  /* 이름 — 출처 (끝 장 아래 테두리 위) */
- const fs=S.size*.75+1,fB=`700 ${fs}px ${css}`,fR=`400 ${fs}px ${css}`;
+ const fs=S.size*.75+1,fB=`700 ${fs}px ${PF_CSS}`,fR=`400 ${fs}px ${PF_CSS}`;
  let gapB=null,cr=null;
  if(p.hasSrc&&p.idx===total-1&&(S.fName.trim()||S.fSrc.trim())){
   const n=S.fName.trim(),r=S.fSrc.trim(),u=fs/16;
@@ -910,7 +916,7 @@ function drawSheet(ctx,p,total){
  const H=p.H,my=S.margin,css=FONTS[S.font].css,bl=K_BL,f=S.size,a=.8*f;
  const lc=mixHex(S.bg,S.cSub,.41),multi=total>1,first=p.idx===0,last=multi&&p.idx===total-1;
  const x0=p.cx,w=p.cwid,x1=x0+w,wB=S.font==='pretendard'?800:700;
- const fn=(wt,sz)=>`${wt} ${sz}px ${css}`;
+ const fn=(wt,sz)=>`${wt} ${sz}px ${css}`,fnP=(wt,sz)=>`${wt} ${sz}px ${PF_CSS}`; /* 하단(쪽번호·RESULT·MOVE·서명 라벨)은 프리텐다드 고정 */
  const wn=(s,fo,sp=0)=>[...s].reduce((t,c)=>t+cw(c,fo)+sp,0);
  const put=(s,x,y,col,fo,sp=0)=>{ctx.font=fo;ctx.fillStyle=col;[...s].forEach(c=>{ctx.fillText(c,x,y);x+=cw(c,fo)+sp});return x};
  const bs=(y,lh,sz)=>y+lh/2+sz*.36;
@@ -919,10 +925,10 @@ function drawSheet(ctx,p,total){
  /* 결과: 1-0 → 1 — 0 · 1/2 → ½ */
  const rsT=kRes();
  const sm=.6*a,SP=.06*sm,fS=fn(400,sm);
- const lab=(t,x,top,al)=>{const tw=wn(t,fS,SP)-SP;put(t,al==='r'?x-tw:x,bs(top,1.25*sm,sm),S.cSub,fS,SP)};
+ const fSP=fnP(400,sm),lab=(t,x,top,al,fo=fS)=>{const tw=wn(t,fo,SP)-SP;put(t,al==='r'?x-tw:x,bs(top,1.25*sm,sm),S.cSub,fo,SP)};
  const clip=(x,wd,fx)=>{ctx.save();ctx.beginPath();ctx.rect(x,0,Math.max(0,wd),H);ctx.clip();fx();ctx.restore()};
- const ms=.9*a,fMB=fn(600,ms),fMR=fn(400,ms);
- const mvCell=(xr,lt,vb)=>{lab('MOVE',xr,lt,'r');const tw=wn(n1,fMB)+wn(n2,fMR);const x=put(n1,xr-tw,vb,S.cAccent,fMB);if(n2)put(n2,x,vb,S.cText,fMR)};
+ const ms=.9*a,fMB=fnP(600,ms),fMR=fnP(400,ms);
+ const mvCell=(xr,lt,vb)=>{lab('MOVE',xr,lt,'r',fSP);const tw=wn(n1,fMB)+wn(n2,fMR);const x=put(n1,xr-tw,vb,S.cAccent,fMB);if(n2)put(n2,x,vb,S.cText,fMR)};
  if(first){
   const hd=kHdr(w),top=K_TM(),y0=top+bl+.7*a,nsz=1.15*a,lh2=1.25*nsz,y1=y0+1.25*sm+.15*sm,nb=bs(y1,lh2,nsz),rowEnd=y1+lh2;
   const fNm=fn(700,nsz),SPN=-.03*nsz;
@@ -948,18 +954,18 @@ function drawSheet(ctx,p,total){
   const FH=K_FTR_H(),top=H-.55*my-FH,yb=top+FH,g=1.6*a,movW=p.numOn?4*a:0;
   const u=S.size/20;
   ctx.fillStyle=S.cAccent;ctx.fillRect(x0,top+4*u,w,bl);
-  const bigS=1.52*a,fBig=fn(700,bigS),resW=rsT?Math.max(wn(rsT,fBig),wn('RESULT',fS,SP)):0;
+  const bigS=1.52*a,fBig=fnP(700,bigS),resW=rsT?Math.max(wn(rsT,fBig),wn('RESULT',fSP,SP)):0;
   const sw=(w-(resW?resW+g:0)-(movW?movW+g:0)-g)/2;let x=x0;
-  if(rsT){lab('RESULT',x,yb-bigS-.15*sm-1.25*sm,'l');put(rsT,x,bs(yb-bigS,bigS,bigS),S.cAccent,fBig);x+=resW+g}
+  if(rsT){lab('RESULT',x,yb-bigS-.15*sm-1.25*sm,'l',fSP);put(rsT,x,bs(yb-bigS,bigS,bigS),S.cAccent,fBig);x+=resW+g}
   /* 서명 · 줄(연하게) · 글자는 줄 위 왼쪽 · 줄과 서명 8px 아래 */
   [['WHITE','kai',.828,14*u,0],['BLACK','ryder',.9,12.6*u,11.7*u]].forEach(([t,k,sc,sx,sy])=>{const ly=yb-1.25*sm+3*u,ll=ly-.3*sm-bl+8*u;
    ctx.fillStyle=mixHex(S.bg,S.cSub,.5);ctx.fillRect(x,ll,sw,bl);
-   put(t,x,bs(ll-13*u,1.25*sm,sm),mixHex(S.bg,S.cSub,.7),fS,SP);
+   put(t,x,bs(ll-13*u,1.25*sm,sm),mixHex(S.bg,S.cSub,.7),fSP,SP);
    kSig(ctx,k,x,ll,sw,3.2*a,sc,sx,sy);x+=sw+g});
   if(movW){const dn=-.168*S.size;let lt=yb-1.25*ms-.15*sm-1.25*sm+dn,vb=bs(yb-1.25*ms,1.25*ms,ms)+dn;const q=S.size*.72,mLH=1.6*q,mbh=bl+.35*q*2+mLH,mvy=H-.55*my-mbh+bl+.35*q+mLH/2+q*.36;lt+=mvy-vb;vb=mvy;mvCell(x1,lt,vb)}
  }else if(multi&&!first&&p.numOn){
   /* 중간 쪽: 아래 오른쪽 MOVE 상자 */
-  const q=S.size*.72,M={fs:q,sm:q*.82,fB:fn(600,q),fR:fn(400,q),fS:fn(400,q*.82)};
+  const q=S.size*.72,M={fs:q,sm:q*.82,fB:fnP(600,q),fR:fnP(400,q),fS:fnP(400,q*.82)};
   const mw=wn(n1,M.fB)+wn(n2,M.fR),LH=1.6*M.fs,bh=bl+.35*M.fs*2+LH,top=H-.55*my-bh,lb='MOVE',sp=.02*M.sm,lw=wn(lb,M.fS,sp)-sp,gp=1.5*M.sm,tw=lw+gp+mw,bw=Math.max(3.6*M.fs,tw);
   const y=top+bl+.35*M.fs+LH/2+M.fs*.36;
   ctx.fillStyle=S.cAccent;ctx.fillRect(x1-bw,top,bw,bl);
@@ -985,7 +991,7 @@ function paint(){
 function loadFonts(){
  const sample=(S.title+S.text+S.fName+S.fSrc).slice(0,3000)||'가나다';
  const css=FONTS[S.font].css;
- Promise.all([document.fonts.load(`400 20px ${css}`,sample),document.fonts.load(`700 20px ${css}`,sample)]).then(()=>{clearMeasure();render()}).catch(()=>{});
+ const pf=FONTS.pretendard.css;Promise.all([document.fonts.load(`400 20px ${css}`,sample),document.fonts.load(`700 20px ${css}`,sample),document.fonts.load(`500 20px ${pf}`,sample),document.fonts.load(`600 20px ${pf}`,sample),document.fonts.load(`700 20px ${pf}`,sample)]).then(()=>{clearMeasure();render()}).catch(()=>{});
 }
 document.fonts&&document.fonts.addEventListener('loadingdone',()=>{clearMeasure();render()});
 
@@ -993,8 +999,8 @@ let saveT=0;
 function persist(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)}
 function set(k,v){const was=secretKind();S[k]=v;const now=secretKind();
  /* 숨은 디자인이 막 켜질 때 한 번만 기본값을 넣음 · 그 뒤로는 패널에서 자유롭게 바꿀 수 있음 */
- if(now&&now!==was){Object.assign(S,now==='F'?SECRET_DEF_F:SECRET_DEF);S.secCol={};clearMeasure();loadFonts();sync()}
- persist();if(k==='font'){clearMeasure();loadFonts()}render()}
+ if(now&&now!==was){const D=now==='F'?SECRET_DEF_F:SECRET_DEF,{font:_f,...D2}=D;Object.assign(S,S.secFont?D2:D);S.secCol={};clearMeasure();loadFonts();sync()}
+ if(k==='font'&&secretKind())S.secFont=true;persist();if(k==='font'){clearMeasure();loadFonts()}render()}
 
 /* ========== 컨트롤 바인딩 ========== */
 /* 폰트 선택: 사이트 톤 드롭다운 (이름은 각 폰트로) */
