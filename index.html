@@ -511,7 +511,7 @@ function build0(){
  let nameCol;
  if(SECRET){/* E 처럼: 이름 칸 3.2em, 이름은 칸 오른쪽에 붙고 그 옆에 연한 세로선, 글은 그 뒤 .9em */
   const fn=size*(SECRET_R?.825:SECRET_F?.75:.78),r0=SECRET_F?size*3.2:size*3.2-1.3*fn,fx=nameW?Math.max(0,Math.ceil(nameW)+2-r0):0;
-  F_NR=r0+fx;F_ND=size*3.2-.9*fn+fx;nameCol=SECRET_R?(nameW?Math.min(Math.max(size*2.3,Math.ceil(nameW)+2)+size*1.75,cwid*.45):0):(nameW?Math.min(size*3.2+.9*size+fx,cwid*.45):0)}
+  F_NR=r0+fx;F_ND=size*3.2-.9*fn+fx;nameCol=SECRET_K?(nameW?Math.min(Math.max(size*3,Math.ceil(nameW)+size*1.5)+size*1.5,cwid*.45):0):SECRET_R?(nameW?Math.min(Math.max(size*2.3,Math.ceil(nameW)+2)+size*1.75,cwid*.45):0):(nameW?Math.min(size*3.2+.9*size+fx,cwid*.45):0);if(SECRET_K)F_ND=nameCol-size*1.5}
  else nameCol=nameW?Math.min(Math.ceil(nameW)+NAME_GAP,cwid*.45):0;
 
  const items=[];let prev=null,lastDlg=false;
@@ -662,9 +662,9 @@ function draw0(ctx,p,total,scale){
    if(!it.qJoin)ctx.fillRect(ox,y-QP-1.5,p.cwid,1.5);
    if(!(nx&&nx.k==='line'&&nx.quote&&nx.qJoin))ctx.fillRect(ox,y+it.h+QP,p.cwid,1.5)}
   else if(!SECRET_R){ctx.fillStyle=S.cAccent;const top=it.qJoin?y-it.gapUsed:y;ctx.fillRect(ox,top,SECRET_F?2.5:2,y+it.h-top)}}
-  if(it.name&&SECRET){const ns=S.size*(SECRET_R?.825:SECRET_F?.75:.78),f=fontOf(SECRET_R?600:700,ns),dh=SECRET_F?it.h:ns*1.6,nb=y+dh/2+ns*.36,nm=[...secNameTxt(it.name)],sp=-.045*ns,a=nm.map(c=>cw(c,f)+sp);
+  if(it.name&&SECRET){const ns=S.size*(SECRET_R?.825:SECRET_F?.75:.78),f=fontOf(SECRET_R?600:700,ns),dh=SECRET_F?it.h:ns*1.6,nb=SECRET_K?base:y+dh/2+ns*.36,nm=[...secNameTxt(it.name)],sp=-.045*ns,a=nm.map(c=>cw(c,f)+sp);
    ctx.font=f;ctx.fillStyle=SECRET_R?S.cSub:S.cAccent;let nx=ox;nm.forEach((ch,i)=>{fillG(ctx,ch,nx,nb,f,ns);nx+=a[i]});
-   if(SECRET_K){ctx.fillStyle=mixHex(S.bg,S.cSub,.41);ctx.fillRect(ox+F_ND-1.5,y,1.5,dh)}}
+   if(SECRET_K){ctx.fillStyle=mixHex(S.bg,S.cSub,.41);const dl=S.size*1.25;ctx.fillRect(ox+F_ND-1.5,y+(it.h-dl)/2,1.5,dl)}}
   else if(it.name){const ns=nameSize(),nb=y+it.h/2+ns*.36;/* 줄 가운데 기준은 그대로 */ctx.font=fontOf(1,ns);ctx.fillStyle=S.cAccent;const a=advs(it.name,ctx.font);let nx=ox;[...it.name].forEach((ch,i)=>{fillG(ctx,ch,nx,nb,ctx.font,ns);nx+=a[i]})}
   if(it.mark){ctx.font=fontOf(0,S.size);ctx.fillStyle=S.cText;ctx.fillText(it.mark,ox,base)}
   const avail=it.w-(it.indent||0);
