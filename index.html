@@ -806,7 +806,7 @@ function drawRook(ctx,p,total){
  /* 글자 */
  const wd=(str,f)=>str?advs(str,f).reduce((q,c)=>q+c,0)-S.ls:0;
  const put=(str,x,y,f,c)=>{ctx.font=f;ctx.fillStyle=c;const ad=advs(str,f);[...str].forEach((ch,j)=>{ctx.fillText(ch,x,y);x+=ad[j]})};
- const NLS=-.7,wdN=(str,f)=>{if(!str)return 0;ctx.font=f;return [...str].reduce((q,c)=>q+ctx.measureText(c).width+NLS,0)-NLS},putN=(str,x,y,f,c)=>{ctx.font=f;ctx.fillStyle=c;[...str].forEach(ch=>{ctx.fillText(ch,x,y);x+=ctx.measureText(ch).width+NLS})};
+ const NLS=-.5,wdN=(str,f)=>{if(!str)return 0;ctx.font=f;return [...str].reduce((q,c)=>q+ctx.measureText(c).width+NLS,0)-NLS},putN=(str,x,y,f,c)=>{ctx.font=f;ctx.fillStyle=c;[...str].forEach(ch=>{ctx.fillText(ch,x,y);x+=ctx.measureText(ch).width+NLS})};
  if(p.numOn){const fs=S.size*.7,fN=`500 ${fs}px ${PF_CSS}`,fR=`400 ${fs}px ${PF_CSS}`,g=fs*.57,a1=String(i+1),b1=String(N);let x=L;
   put(a1,x,TY,fN,ac);x+=wd(a1,fN)+S.ls+g;put('—',x,TY,fR,sb);x+=wd('—',fR)+S.ls+g;put(b1,x,TY,fR,sb)}
  const nm=S.fName.trim(),sr=S.fSrc.trim();
@@ -836,7 +836,7 @@ function drawFrame(ctx,p,total){
  if(p.numOn){const a=String(p.idx+1),b=S.fNumFmt==='n'?'':` / ${total}`,wa=mw(a,fnB),tw=wa+(b?mw(b,fnR):0),xr=W-ins-1.4*nf-.7*nf,x0=xr-tw;
   pn={a,b,wa,x0,y:ins+fl/2+nf*.36};gapT=[x0-.7*nf,xr+.7*nf]}
  /* 이름 — 출처 (끝 장 아래 테두리 위) */
- const fs=20,fB=`700 ${fs}px ${PF_CSS}`,fR=`400 ${fs}px ${PF_CSS}`;
+ const fs=S.size*.75+1,fB=`700 ${fs}px ${PF_CSS}`,fR=`400 ${fs}px ${PF_CSS}`;
  let gapB=null,cr=null;
  if(p.hasSrc&&p.idx===total-1&&(S.fName.trim()||S.fSrc.trim())){
   const n=S.fName.trim(),r=S.fSrc.trim(),u=fs/16;
