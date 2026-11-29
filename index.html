@@ -635,7 +635,10 @@ function imRect(p){
 }
 function draw0(ctx,p,total,scale){
  const H=p.H;
- ctx.setTransform(scale,0,0,scale,0,0);
+ /* 캔버스 픽셀이 W*scale 반올림으로 남는 가장자리(오른쪽·아래 1px 투명선)가 없도록: 전체 픽셀을 먼저 배경색으로 칠하고, 변환도 실제 픽셀 크기에 맞춤 */
+ const cw0=ctx.canvas&&ctx.canvas.width,ch0=ctx.canvas&&ctx.canvas.height;
+ if(cw0&&ch0){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=S.bg;ctx.fillRect(0,0,cw0,ch0);ctx.setTransform(cw0/W,0,0,ch0/H,0,0)}
+ else ctx.setTransform(scale,0,0,scale,0,0);
  ctx.fillStyle=S.bg;ctx.fillRect(0,0,W,H);
  if(bgImg){
   cover(ctx,bgImg,{x:0,y:0,w:W,h:H},S.bgZoom,S.bgOX,S.bgOY);
@@ -790,16 +793,21 @@ function drawFrame(ctx,p,total){
   const n=S.fName.trim(),r=S.fSrc.trim(),u=fs/16;
   const wd=s=>s?advs(s,fB).reduce((a,c)=>a+c,0)-S.ls:0,wN=wd(n),wR=wd(r);
   /* 선 유지형: 이름·출처 둘레만 선을 끊고 사이는 테두리선 그대로. 왼쪽은 b칸 경계에서 시작 */
-  const O=18*u,Q=7*u,P=9*u,ND=20*u;
+  const O=18*u,Q=7*u,P=6*u,ND=20*u;
   const build=g0=>{if(n&&r){const c1=[g0+Math.max(0,O-Q),g0+O+wN+P],s0=c1[1]+ND,sx=s0+P;return{cuts:[c1,[s0,sx+wR+Q]],items:[[n,g0+O],[r,sx]]}}
    const t=n||r,w=n?wN:wR;return{cuts:[[g0+Math.max(0,O-Q),g0+O+w+Q]],items:[[t,g0+O]]}};
   let B=build(ins+w0/8);if(B.cuts[B.cuts.length-1][1]>ins+w0)B=build(ins);
   cr={items:B.items,fB,y:H-ins-fl+fs*.36-3*u};gapB=B.cuts}
  /* 선 */
- ctx.fillStyle=lc;
+ /* 테두리 · 눈금 색: 라이트는 더 연하게(35%), 다크는 조금 연하게(60%) — 이름 사이 선은 원래 lc 기준 */
+ const lf=mixHex(S.bg,lc,isDark(S.bg)?.6:.35);
+ ctx.fillStyle=lf;
  const hseg=(y,g)=>{if(!g){ctx.fillRect(ins,y,w0,fl);return}ctx.fillRect(ins,y,Math.max(0,g[0]-ins),fl);ctx.fillRect(g[1],y,Math.max(0,ins+w0-g[1]),fl)};
  hseg(ins,gapT);
  {let px=ins;(gapB||[]).forEach(c=>{ctx.fillRect(px,H-ins-fl,Math.max(0,c[0]-px),fl);px=c[1]});ctx.fillRect(px,H-ins-fl,Math.max(0,ins+w0-px),fl)}
+ /* 이름 — 출처 사이 선: 중간 진하게 + 조금 굵게 (두 이름 둘레는 끊긴 채 그대로) */
+ if(gapB&&gapB.length===2){const th=1.6*(fs/16),x1=gapB[0][1],x2=gapB[1][0];ctx.fillStyle=mixHex(lc,S.cAccent,.55);ctx.fillRect(x1,H-ins-fl/2-th/2,x2-x1,th)}
+ ctx.fillStyle=lf;
  ctx.fillRect(ins,ins,fl,h0);ctx.fillRect(W-ins-fl,ins,fl,h0);
  for(let k=1;k<8;k++){ctx.fillRect(ins,ins+h0*k/8-fl/2,8,fl);{const tx=ins+w0*k/8;if(!(gapB||[]).some(c=>tx>c[0]+1&&tx<c[1]-1))ctx.fillRect(tx-fl/2,H-ins-8,fl,8)}}
  /* 좌표 */
