@@ -429,7 +429,7 @@ const hiSoft=h=>{const n=parseInt(h.slice(1),16),f=v=>Math.max(0,2*v-255);return
 /* 출처 글자 크기: 본문 크기의 75% (0.5px 단위) */
 const footSize=()=>Math.round(S.size*.75*2)/2;
 /* 대사 이름은 본문보다 1.5px 작게 */
-const NAME_DELTA=1.5,nameSize=()=>S.size-NAME_DELTA;
+const NAME_DELTA=1.5,nameSize=()=>SECRET_B?S.size*.72:S.size-NAME_DELTA;
 const BLANK_RATIO=.35;
 const mixHex=(a,b,t)=>{const p=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]},A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 /* 굵은 글꼴이 없는 폰트는 글자 크기에 맞춰 테두리를 덧그려 굵게 */
@@ -552,7 +552,7 @@ function build0(){
  const cwid=Math.max(80,W-2*mx-(col?(S.imBleed?Math.max(0,S.imSize+IMG_GAP-mx):colW):0));
  const cx=col&&S.imPos==='left'?(S.imBleed?S.imSize+IMG_GAP:mx+colW):mx;
  // 대사 이름 칸 폭: 문서 전체에서 가장 긴 이름 기준
- let nameW=0;blocks.forEach(b=>{if(b.k==='dlg'){const sn=size*(SECRET_R?.825:SECRET_F?.75:.78),w=SECRET?[...secNameTxt(b.name)].reduce((a,c)=>a+cw(c,fontOf(SECRET_R?600:700,sn))+(SECRET_R?-.7:-.045*sn),0):advs(b.name,fontOf(1,nameSize())).reduce((a,c)=>a+c,0)-S.ls;nameW=Math.max(nameW,w)}});
+ let nameW=0;blocks.forEach(b=>{if(b.k==='dlg'){const sn=size*(SECRET_R?.825:SECRET_F?.75:.78),w=SECRET?[...secNameTxt(b.name)].reduce((a,c)=>a+cw(c,fontOf(SECRET_R?600:700,sn))+(SECRET_R?-.7:-.045*sn),0):(SECRET_B?bookName(b.name).w:advs(b.name,fontOf(1,nameSize())).reduce((a,c)=>a+c,0)-S.ls);nameW=Math.max(nameW,w)}});
  let nameCol;
  if(SECRET){/* E 처럼: 이름 칸 3.2em, 이름은 칸 오른쪽에 붙고 그 옆에 연한 세로선, 글은 그 뒤 .9em */
   const fn=size*(SECRET_R?.825:SECRET_F?.75:.78),r0=SECRET_F?size*3.2:size*3.2-1.3*fn,fx=nameW?Math.max(0,Math.ceil(nameW)+2-r0):0;
@@ -564,9 +564,9 @@ function build0(){
  const capT='';
  const pushCap=()=>{if(!capT)return;const sl=lh*SUB_SCALE;wrap(glyphs([...capT].map(ch=>({ch,sub:1})),size),cwid,0).forEach((l,i)=>items.push({k:'line',l,x:0,w:cwid,h:sl,gap:i?0:2,align:'left',sz:size*SUB_SCALE}))};
  if(S.title.trim()){
-  const TS=size*TITLE_SCALE,tf=fontOf(TITLE_W,TS),tg=[...S.title.trim().replace(/\s*\n\s*/g,' ')].map(ch=>({ch,b:1,sz:TS,font:tf,title:1}));kernAll(tg);
+  const ttx=S.title.trim().replace(/\s*\n\s*/g,' '),TS=size*TITLE_SCALE,tf=fontOf(TITLE_W,TS),tg=[...(SECRET_B?ttx.toUpperCase():ttx)].map(ch=>({ch,b:1,sz:TS,font:tf,title:1}));kernAll(tg);
   const tl=wrap(tg,cwid,0),tlh=TS*1.4;
-  tl.forEach((l,i)=>items.push({k:'line',l,x:0,w:cwid,h:tlh,gap:0,align:'left',sz:TS}));
+  tl.forEach((l,i)=>items.push({k:'line',l,x:0,w:cwid,h:tlh,gap:0,align:SECRET_B?'center':'left',sz:TS}));
   pushCap();
   items.push({k:'space',h:0,gap:size*TITLE_GAP_SCALE-PARA});
   prev='title';
@@ -587,7 +587,7 @@ function build0(){
   const isQ=b.k==='quote',isD=b.k==='dlg',isS=b.k==='sub',isL=b.k==='li';
   /* 목록: 기호 뒤로 둘째 줄부터 들여 맞춤 */
   const liW=isL?Math.ceil(cw(b.mark,fontOf(0,size))+size*.5):0;
-  const x=isD?nameCol:isQ?QUOTE_PAD:isL?liW:0,w=cwid-x;
+  const x=isD?nameCol:isQ?QUOTE_PAD:isL?liW:0,w=cwid-x-(SECRET_B&&isQ?QUOTE_PAD:0);
   const gs=glyphs(b.g,size);
   const first=((b.k==='p'&&!b.g.some(c=>c.head))||(isQ&&!SECRET))?S.indent:0;
   const al=(isD||isL)&&S.align==='center'?'left':S.align;
@@ -597,7 +597,7 @@ function build0(){
   const kqStart=SECRET_K&&isQ&&prev!=='quote',KQP=S.size*.5;
   if(kqStart)items.push({k:'space',h:KQP,gap:gapB});
   wl.forEach((l,i)=>{
-   items.push({k:'line',blk:bi,li:i,ln:wl.length,hd:hl,keepNext:head&&i===wl.length-1,l,x,w,h:lhh,gap:i?0:(kqStart?0:isQ&&prev==='quote'?PARA:gapB),align:hl===3?'right':al,indent:i===0?first:0,quote:isQ,qJoin:isQ&&(i>0||prev==='quote'),name:isD&&i===0?b.name:null,mark:isL&&i===0?b.mark:null,sz:isS?size*SUB_SCALE:HL?size*HL.s:size,...(HL?{h:lhh*HL.s}:{})});
+   items.push({k:'line',blk:bi,li:i,ln:wl.length,hd:hl,keepNext:head&&i===wl.length-1,l,x,w,h:lhh,gap:i?0:(kqStart?0:isQ&&prev==='quote'?PARA:gapB),align:SECRET_B&&hl?'center':hl===3?'right':al,indent:i===0?first:0,quote:isQ,qJoin:isQ&&(i>0||prev==='quote'),name:isD&&i===0?b.name:null,mark:isL&&i===0?b.mark:null,sz:isS?size*SUB_SCALE:HL?size*HL.s:size,...(HL?{h:lhh*HL.s}:{})});
   });
   if(SECRET_K&&isQ&&!(blocks[bi+1]&&blocks[bi+1].k==='quote'))items.push({k:'space',h:KQP,gap:0});
   prev=isQ?'quote':b.k;lastDlg=isD||(lastDlg&&isS);
@@ -613,11 +613,11 @@ function build0(){
  const auto=S.ratio==='auto',H=auto?0:S.h;
  const paginate=numOn=>{
   const srcBottom=hasSrc&&!after;
-  const bottomPad=SECRET_R?135:SECRET_F?Math.round(my*.9/1.05):SECRET_K?my:(srcBottom||(numOn&&!after))?Math.max(my,footBase(my)+footSize()+30):my;
+  const bottomPad=SECRET_B?my+Math.round(S.size*1.6):SECRET_R?135:SECRET_F?Math.round(my*.9/1.05):SECRET_K?my:(srcBottom||(numOn&&!after))?Math.max(my,footBase(my)+footSize()+30):my;
   /* K: 첫 쪽 위 칸(WHITE/BLACK/MOVE) · 나머지 쪽 머리줄 / 중간·끝 쪽 아래 칸 높이만큼 본문 영역을 줄임 */
   const kfs=S.size*.72,kfr=S.size*.68,kSheetH=SECRET_K?K_FTR_H():0,
    kTop=p=>p===0?K_TM()+K_HDR_H(cwid)+1.7*S.size:K_TM(),
-   myT=p=>SECRET_K?kTop(p):my,
+   myT=p=>SECRET_K?kTop(p):SECRET_B&&p===0&&!auto?my+Math.round(H*.1):my,
    bPad=p=>SECRET_K&&p>0?Math.round(.55*my+kSheetH+.6*S.size):bottomPad;
   const topFor=p=>band&&S.imPos==='top'&&p===0?(S.imBleed?S.imSize+IMG_GAP+Math.min(my,30):my+bandH):myT(p);
   const botFor=p=>band&&S.imPos==='bottom'&&p===0?(S.imBleed?S.imSize+IMG_GAP+Math.min(my,30):bottomPad+bandH):bPad(p);
@@ -690,7 +690,7 @@ function draw0(ctx,p,total,scale){
   /* 마스크는 배경색으로 덮음: 라이트=흰색, 다크=어두운색 */
   if(S.bgTone>0){ctx.fillStyle=hexA(S.bg,S.bgTone/100);ctx.fillRect(0,0,W,H)}
  }
- if(SECRET_R)drawRook(ctx,p,total);else if(SECRET_F)drawFrame(ctx,p,total);else if(SECRET_K)drawSheet(ctx,p,total);
+ if(SECRET_R)drawRook(ctx,p,total);else if(SECRET_K)drawSheet(ctx,p,total);
  const r=imRect(p);
  if(r){cover(ctx,imImg,r,S.imZoom,S.imOX,S.imOY);if(S.imLine){ctx.strokeStyle=S.cSub;ctx.lineWidth=1;ctx.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1)}}
 
@@ -706,10 +706,11 @@ function draw0(ctx,p,total,scale){
   if(it.quote){if(SECRET_K){/* 위아래 연한 선 */const QP=S.size*.5,ix=p.items.indexOf(it),nx=p.items[ix+1];ctx.fillStyle=mixHex(S.bg,S.cSub,.41);
    if(!it.qJoin)ctx.fillRect(ox,y-QP-1.5,p.cwid,1.5);
    if(!(nx&&nx.k==='line'&&nx.quote&&nx.qJoin))ctx.fillRect(ox,y+it.h+QP,p.cwid,1.5)}
-  else if(!SECRET_R){ctx.fillStyle=S.cAccent;const top=it.qJoin?y-it.gapUsed:y;ctx.fillRect(ox,top,SECRET_F?2.5:2,y+it.h-top)}}
+  else if(!SECRET_R&&!SECRET_B){ctx.fillStyle=S.cAccent;const top=it.qJoin?y-it.gapUsed:y;ctx.fillRect(ox,top,SECRET_F?2.5:2,y+it.h-top)}}
   if(it.name&&SECRET){const ns=S.size*(SECRET_R?.825:SECRET_F?.75:.78),f=fontOf(SECRET_R?600:700,ns),dh=SECRET_F?it.h:ns*1.6,nb=SECRET_K?base:y+dh/2+ns*.36,nm=[...secNameTxt(it.name)],sp=SECRET_R?-.7:-.045*ns,a=nm.map(c=>cw(c,f)+sp);
    ctx.font=f;ctx.fillStyle=SECRET_R?S.cSub:S.cAccent;let nx=ox;nm.forEach((ch,i)=>{fillG(ctx,ch,nx,nb,f,ns);nx+=a[i]});
    if(SECRET_K){ctx.fillStyle=mixHex(S.bg,S.cSub,.41);const dl=S.size*1.25;ctx.fillRect(ox+F_ND-1.5,y+(it.h-dl)/2,1.5,dl)}}
+  else if(it.name&&SECRET_B){const B=bookName(it.name),nb=y+it.h/2+B.ns*.36;ctx.font=B.f;ctx.fillStyle=S.cSub;let nx=ox;B.cs.forEach((ch,i)=>{fillG(ctx,ch,nx,nb,B.f,B.ns);nx+=B.a[i]})}
   else if(it.name){const ns=nameSize(),nb=y+it.h/2+ns*.36;/* 줄 가운데 기준은 그대로 */ctx.font=fontOf(1,ns);ctx.fillStyle=S.cAccent;const a=advs(it.name,ctx.font);let nx=ox;[...it.name].forEach((ch,i)=>{fillG(ctx,ch,nx,nb,ctx.font,ns);nx+=a[i]})}
   if(it.mark){ctx.font=fontOf(0,S.size);ctx.fillStyle=S.cText;ctx.fillText(it.mark,ox,base)}
   const avail=it.w-(it.indent||0);
@@ -725,7 +726,7 @@ function draw0(ctx,p,total,scale){
   const hdSub=mixHex(S.cSub,S.cText,.55);
   const solid=S.hiMode!=='soft';ctx.fillStyle=solid?S.hi:hiSoft(S.hi);
   /* 불투명 형광펜 글자: 밝은 배경이면 대사색, 어두운 배경이면 배경색(반전 느낌) */
-  const hiTextCol=SECRET_R?S.bg:SECRET||!isDark(S.bg)?S.cAccent:S.bg;
+  const hiTextCol=SECRET_R?S.bg:SECRET||SECRET_B||!isDark(S.bg)?S.cAccent:S.bg;
   for(let i=0;i<l.gs.length;i++){if(!l.gs[i].h)continue;let j=i;while(j+1<l.gs.length&&l.gs[j+1].h)j++;
    const sz=it.sz,pd=SECRET_F?sz*.2:SECRET_K?sz*.15:2,a=pos[i]-pd,b=pos[j]+l.gs[j].w+pd;if(SECRET_R){ctx.fillStyle=S.cAccent;ctx.fillRect(a,base-sz*.95,b-a,sz*1.2)}else if(SECRET_K)ctx.fillRect(a,base-sz*.95,b-a,sz*1.25);else if(SECRET_F){ctx.save();ctx.strokeStyle=S.cAccent;ctx.lineWidth=1.1;ctx.strokeRect(a,base-sz*.92,b-a,sz*1.2);ctx.restore()}else ctx.fillRect(a,base-sz*.9,b-a,sz*1.18);i=j}
   l.gs.forEach((g,i)=>{
@@ -737,6 +738,7 @@ function draw0(ctx,p,total,scale){
     if(g.u){ctx.fillStyle=lineCol;
      if(SECRET_R){ctx.fillStyle=mixHex(S.bg,S.cAccent,.35);ctx.fillRect(pos[i],base+g.sz*.2,ww,Math.max(1,g.sz*.05))}
      else if(SECRET){ctx.fillRect(pos[i],base+g.sz*.15,ww,Math.max(.9,g.sz*.05))}
+     else if(SECRET_B){ctx.fillStyle=mixHex(S.bg,lineCol,.7);ctx.fillRect(pos[i],base+g.sz*.17,ww,Math.max(.7,g.sz*.042))}
      else ctx.fillRect(pos[i],base+g.sz*.14,ww,Math.max(1,g.sz/18))}
     if(g.s){ctx.fillStyle=lineCol;ctx.fillRect(pos[i],base-g.sz*.32,ww,Math.max(1,g.sz/18))}
    };
@@ -750,6 +752,7 @@ function draw0(ctx,p,total,scale){
   if(SECRET_K&&it.hd===1&&it.li===it.ln-1){const ex=x+l.w+.6*it.sz,rx=ox+p.cwid;if(rx-ex>8){ctx.fillStyle=mixHex(S.bg,S.cSub,.41);ctx.fillRect(ex,Math.round(y+it.h/2),rx-ex,1.5)}}
  }
  // ---- 출처(이름 진하게 · 출처 연하게) + 페이지 번호 ----
+ if(SECRET_B){drawBook(ctx,p,total,oy);return}
  if(SECRET)return;
  const f=fontOf(0,footSize()),soft=hexA(S.cText,.45),nameCol=hexA(S.cText,.8);ctx.font=f;
  /* 이름은 볼드: 프리텐다드는 600, 나머지는 700 */
@@ -783,12 +786,12 @@ function draw0(ctx,p,total,scale){
 
 /* ========== 숨은 디자인 ==========
    이름 칸 / 출처 칸에 아래처럼 넣으면 해당 디자인으로 그림 (화면에 따로 표시 없음)
-   F : 이름 Kai Anderson / 출처 Ryder Spencer → 판 좌표 테두리 (플랫 폰)
+   B : 이름 Kai Anderson / 출처 Ryder Spencer → 책 (명조 · 가운데 장 제목 · 위 머리글 · 아래 가운데 쪽번호 · 끝 장 장식과 출처)
    K : 이름 K. Anderson / 출처 R. Spencer     → 기보지 칸(WHITE · BLACK · OPENING · DATE · EVENT · RESULT · MOVE · 서명)
    R : 이름 Kai Anderson / 출처 Ray Spencer   → 아래 줄 위로 흰 룩이 가고, 나이트가 마지막 쪽에서 룩을 뛰어넘음 */
-let SECRET=false,SECRET_F=false,SECRET_K=false,SECRET_R=false,F_NR=0,F_ND=0,META={};
+let SECRET=false,SECRET_F=false,SECRET_K=false,SECRET_R=false,SECRET_B=false,F_NR=0,F_ND=0,META={};
 const _nk=t=>String(t).trim().toLowerCase().replace(/\s+/g,' ');
-const secretKind=()=>{const n=_nk(S.fName),r=_nk(S.fSrc);if(n==='kai anderson'&&r==='ryder spencer')return'F';if(n==='k. anderson'&&r==='r. spencer')return'K';if(n==='kai anderson'&&r==='ray spencer')return'R';return null};
+const secretKind=()=>{const n=_nk(S.fName),r=_nk(S.fSrc);if(n==='kai anderson'&&r==='ryder spencer')return'B';if(n==='k. anderson'&&r==='r. spencer')return'K';if(n==='kai anderson'&&r==='ray spencer')return'R';return null};
 /* K 디자인용 추가 정보: 글 칸 아무 데나 '@오프닝 …' '@날짜 …' '@위치 …' '@결과 …' 한 줄씩 적으면 칸으로 들어가고 본문에서는 빠짐 (위치 → EVENT 칸) */
 const META_KEYS={'오프닝':'opening','opening':'opening','날짜':'date','date':'date','위치':'event','장소':'event','이벤트':'event','location':'event','site':'event','place':'event','event':'event','결과':'result','result':'result'};
 function extractMeta(text){
@@ -803,14 +806,21 @@ function extractMeta(text){
 const secNameTxt=n=>SECRET_F?n:n.toUpperCase();
 /* 배경색을 직접 고르거나 배경 이미지를 넣으면 기본 흑백 색만 빠지고 고른 색을 그대로 씀 */
 let SECRET_DEFCOL=false;
-const secDefCols=dk=>({cText:dk?'#999999':(secretKind()==='R'?'#777777':'#666666'),cAccent:dk?'#ffffff':'#000000',cSub:dk?'#777777':'#999999',cPoint:dk?'#ffee99':'#006eff'});
-const secIsDef=()=>[THEMES.light.bg,THEMES.dark.bg].includes(String(S.bg).toLowerCase())&&!bgImg;
+const secDefCols=dk=>secretKind()==='B'?{cText:dk?'#b5b5b5':'#2f2f2f',cAccent:dk?'#f0f0f0':'#111111',cSub:dk?'#7a7a7a':'#8c8c8c',cPoint:dk?'#d9a39a':'#8a2b1e'}:({cText:dk?'#999999':(secretKind()==='R'?'#777777':'#666666'),cAccent:dk?'#ffffff':'#000000',cSub:dk?'#777777':'#999999',cPoint:dk?'#ffee99':'#006eff'});
+const secIsDef=()=>secretKind()==='B'||[THEMES.light.bg,THEMES.dark.bg].includes(String(S.bg).toLowerCase())&&!bgImg;
 /* 숨은 디자인에서 패널에 보이는 색: 직접 고른 색이 있으면 그 색, 없으면 디자인 기본색 */
 const effCol=k=>{if(!secretKind())return S[k];if(S.secCol&&S.secCol[k])return S.secCol[k];return secIsDef()?secDefCols(isDark(S.bg))[k]:S[k]};
 const SECRET_DEF={font:'pretendard',size:20,lh:160,ls:-1,indent:25,margin:75};
-const SECRET_DEF_F={...SECRET_DEF,margin:79};
+/* B: 책 — KoPub 바탕, 양쪽 맞춤, 넉넉한 여백 */
+const SECRET_DEF_B={font:'kopub',size:19,lh:175,ls:0,indent:20,margin:90,align:'justify'};
 function secretWrap(fn){
  const kind=secretKind();if(!kind)return fn();
+ if(kind==='B'){
+  const keep=S,kv=[HEAD,TITLE_SCALE,TITLE_W,TITLE_GAP_SCALE,QUOTE_PAD],dk=isDark(S.bg);
+  S={...S,hiMode:'solid',fNumFmt:'of',fPlace:'bottom',bg:dk?'#000000':'#ffffff',...secDefCols(dk),...(keep.secCol||{}),hi:dk?'#2a2a2a':'#ededed'};
+  HEAD={1:{s:1.3,w:700},2:{s:1.02,w:700},3:{s:.8,w:400}};TITLE_SCALE=.78;TITLE_W=400;TITLE_GAP_SCALE=1.6;QUOTE_PAD=Math.round(S.size*1.8);SECRET_B=true;
+  try{return fn()}finally{S=keep;[HEAD,TITLE_SCALE,TITLE_W,TITLE_GAP_SCALE,QUOTE_PAD]=kv;SECRET_B=false}
+ }
  const keep=S,kv=[HEAD,TITLE_SCALE,TITLE_W,TITLE_GAP_SCALE,QUOTE_PAD],dk=isDark(S.bg);
  SECRET_DEFCOL=[THEMES.light.bg,THEMES.dark.bg].includes(String(S.bg).toLowerCase())&&!bgImg;
  META=extractMeta(S.text);
@@ -872,58 +882,26 @@ function drawRook(ctx,p,total){
  ctx.restore();
 }
 
-/* ===== F: 얇은 판 좌표 테두리 =====
-   테두리 · 눈금 · 좌표(8~1, a~h, 폰이 있는 줄·칸만 진하게) · 아래 줄 위 점 폰
-   쪽번호는 위 테두리 오른쪽, 이름 — 출처는 끝 장 아래 테두리 위 (그 자리만 줄을 비움) */
-const F_PB=['....XXX....','...XXXXX...','...XXXXX...','....XXX....','...XXXXX...','....XXX....','....XXX....','...XXXXX...','..XXXXXXX..','.XXXXXXXXX.','XXXXXXXXXXX','XXXXXXXXXXX'];
-const F_INS=20; /* 프레임(테두리·눈금·좌표·폰) 폭 고정 — 페이지 여백과 무관. 바꾸려면 이 숫자만 */
-function drawFrame(ctx,p,total){
- const H=p.H,ins=F_INS,fl=.9,w0=W-2*ins,h0=H-2*ins,css=FONTS[S.font].css;
- const last=total>1&&p.idx===total-1,first=!last&&p.idx===0,single=total===1,on=single?['e','f','4','5']:first?['e','4','5']:last?['e','f','4']:[];
- const lc=mixHex(S.bg,S.cSub,.41);
- const mw=(t,f)=>{ctx.font=f;return ctx.measureText(t).width};
+/* ===== B (Kai Anderson · Ryder Spencer): 책 =====
+   첫 장은 제목·장 제목을 가운데로 조금 내려 시작, 나머지 장은 위 가운데 머리글(홀수 쪽 = 제목, 짝수 쪽 = 이름)
+   쪽번호는 아래 가운데, 끝 장은 본문 뒤 작은 마름모 셋 + 아래 '이름 · 출처'. 대사 이름은 작은 대문자(회색, 자간 넓게) */
+const bookName=n=>{const ns=nameSize(),f=fontOf(0,ns),cs=[...String(n).toUpperCase()],tr=ns*.12,a=cs.map((c,i)=>cw(c,f)+kern(c,cs[i+1],f)+tr);return{ns,f,cs,a,w:a.reduce((s,v)=>s+v,0)-tr}};
+function bookText(ctx,str,cx,y,font,col,tr){const cs=[...str],a=cs.map(c=>cw(c,font)+tr),w=a.reduce((s,v)=>s+v,0)-tr;let x=cx-w/2;ctx.font=font;ctx.fillStyle=col;cs.forEach((c,i)=>{ctx.fillText(c,x,y);x+=a[i]})}
+function drawBook(ctx,p,total,oy){
+ const H=p.H,my=S.margin,css=FONTS[S.font].css,cx=p.cx+p.cwid/2,n=p.idx+1,last=p.idx===total-1;
  ctx.textBaseline='alphabetic';
- /* 쪽번호 (위 테두리 오른쪽) */
- const nf=S.size*.72,fnB=`600 ${nf}px ${PF_CSS}`,fnR=`400 ${nf}px ${PF_CSS}`;
- let gapT=null,pn=null;
- if(p.numOn){const a=String(p.idx+1),b=S.fNumFmt==='n'?'':` / ${total}`,wa=mw(a,fnB),tw=wa+(b?mw(b,fnR):0),xr=W-ins-1.4*nf-.7*nf,x0=xr-tw;
-  pn={a,b,wa,x0,y:ins+fl/2+nf*.36};gapT=[x0-.7*nf,xr+.7*nf]}
- /* 이름 — 출처 (끝 장 아래 테두리 위) */
- const fs=S.size*.75+1,fB=`700 ${fs}px ${PF_CSS}`,fR=`400 ${fs}px ${PF_CSS}`;
- let gapB=null,cr=null;
- if(p.hasSrc&&p.idx===total-1&&(S.fName.trim()||S.fSrc.trim())){
-  const n=S.fName.trim(),r=S.fSrc.trim(),u=fs/16;
-  const wd=s=>s?advs(s,fB).reduce((a,c)=>a+c,0)-S.ls:0,wN=wd(n),wR=wd(r);
-  /* 선 유지형: 이름·출처 둘레만 선을 끊고 사이는 테두리선 그대로. 왼쪽은 b칸 경계에서 시작 */
-  const O=18*u,Q=7*u,P=6*u,ND=20*u;
-  const build=g0=>{if(n&&r){const c1=[g0+Math.max(0,O-Q),g0+O+wN+P],s0=c1[1]+ND,sx=s0+P;return{cuts:[c1,[s0,sx+wR+Q]],items:[[n,g0+O],[r,sx]]}}
-   const t=n||r,w=n?wN:wR;return{cuts:[[g0+Math.max(0,O-Q),g0+O+w+Q]],items:[[t,g0+O]]}};
-  let B=build(ins+w0/8);if(B.cuts[B.cuts.length-1][1]>ins+w0)B=build(ins);
-  cr={items:B.items,fB,y:H-ins-fl+fs*.36-3*u};gapB=B.cuts}
- /* 선 */
- /* 테두리 · 눈금 색: 라이트는 더 연하게(35%), 다크는 조금 연하게(60%) — 이름 사이 선은 원래 lc 기준 */
- const lf=mixHex(S.bg,lc,isDark(S.bg)?.6:.35);
- ctx.fillStyle=lf;
- const hseg=(y,g)=>{if(!g){ctx.fillRect(ins,y,w0,fl);return}ctx.fillRect(ins,y,Math.max(0,g[0]-ins),fl);ctx.fillRect(g[1],y,Math.max(0,ins+w0-g[1]),fl)};
- hseg(ins,gapT);
- {let px=ins;(gapB||[]).forEach(c=>{ctx.fillRect(px,H-ins-fl,Math.max(0,c[0]-px),fl);px=c[1]});ctx.fillRect(px,H-ins-fl,Math.max(0,ins+w0-px),fl)}
- /* 이름 — 출처 사이 선: 중간 진하게 + 조금 굵게 (두 이름 둘레는 끊긴 채 그대로) */
- if(gapB&&gapB.length===2){const th=1.6*(fs/16),x1=gapB[0][1],x2=gapB[1][0];ctx.fillStyle=mixHex(lc,S.cAccent,.55);ctx.fillRect(x1,H-ins-fl/2-th/2,x2-x1,th)}
- ctx.fillStyle=lf;
- ctx.fillRect(ins,ins,fl,h0);ctx.fillRect(W-ins-fl,ins,fl,h0);
- for(let k=1;k<8;k++){ctx.fillRect(ins,ins+h0*k/8-fl/2,8,fl);{const tx=ins+w0*k/8;if(!(gapB||[]).some(c=>tx>c[0]+1&&tx<c[1]-1))ctx.fillRect(tx-fl/2,H-ins-8,fl,8)}}
- /* 좌표 */
- const cs=S.size*.58,cB=`700 ${cs}px ${css}`,cR=`400 ${cs}px ${css}`;
- const lab=(t,x,y,o,dy)=>{const f=o?cB:cR;ctx.font=f;ctx.fillStyle=o?S.cAccent:S.cSub;ctx.fillText(t,x-ctx.measureText(t).width/2,y+cs*dy)};
- for(let k=0;k<8;k++){const rk=String(8-k),fi='abcdefgh'[k];
-  lab(rk,ins/2,ins+h0*(k+.5)/8,on.includes(rk),.36);lab(fi,ins+w0*(k+.5)/8,H-ins*.4,on.includes(fi),.34)}
- /* 점 폰: 흰 폰 = 윤곽 점, 검은 폰 = 채운 점 */
- const PAWN=new Path2D('M7.51 8.2A3.6 3.6 0 1 1 12.49 8.2L14.4 19.4H17V23.2H3V19.4H5.6Z');
- const pawn=(file,white)=>{const k=19/20,px=ins+w0*('abcdefgh'.indexOf(file)+.5)/8;ctx.save();ctx.translate(px-10*k,H-ins-24*k);ctx.scale(k,k);ctx.lineJoin='round';
-  if(white){ctx.fillStyle=S.bg;ctx.fill(PAWN);ctx.strokeStyle=S.cAccent;ctx.lineWidth=1;ctx.stroke(PAWN)}else{ctx.fillStyle=S.cAccent;ctx.fill(PAWN)}ctx.restore()};
- if(first||last)pawn('e',1);if(last||single)pawn('f',0);
- if(pn){ctx.font=fnB;ctx.fillStyle=S.cAccent;ctx.fillText(pn.a,pn.x0,pn.y);if(pn.b){ctx.font=fnR;ctx.fillStyle=S.cSub;ctx.fillText(pn.b,pn.x0+pn.wa,pn.y)}}
- if(cr){ctx.font=cr.fB;ctx.fillStyle=S.cAccent;cr.items.forEach(([str,x0])=>{let x=x0;const a=advs(str,cr.fB);[...str].forEach((ch,i)=>{ctx.fillText(ch,x,cr.y);x+=a[i]})})}
+ /* 위 머리글: 첫 장 빼고 */
+ if(p.idx>0){const hs=S.size*.6,t=n%2?S.title.trim():(S.fName.trim()||S.title.trim());if(t)bookText(ctx,t.toUpperCase(),cx,Math.round(my*.55)+hs*.36,`400 ${hs}px ${css}`,S.cSub,hs*.18)}
+ /* 아래 가운데 쪽번호 */
+ const ny=H-Math.round(my*.5);
+ if(p.numOn)bookText(ctx,String(n),cx,ny,`400 ${S.size*.72}px ${css}`,S.cSub,0);
+ if(!last||!p.hasSrc)return;
+ /* 끝 장: 본문 뒤 마름모 셋 */
+ const ey=oy+p.y+S.size*1.7,cy=ny-(p.numOn?S.size*1.5:0);
+ if(ey<cy-S.size*1.6){const d=S.size*.16;ctx.fillStyle=S.cSub;[-1,0,1].forEach(k=>{const x=cx+k*S.size*.9;ctx.beginPath();ctx.moveTo(x,ey-d);ctx.lineTo(x+d,ey);ctx.lineTo(x,ey+d);ctx.lineTo(x-d,ey);ctx.closePath();ctx.fill()})}
+ /* 이름 · 출처 (작은 대문자) */
+ const nm=S.fName.trim(),sr=S.fSrc.trim(),t=[nm,sr].filter(Boolean).join('  ·  ').toUpperCase(),cs=S.size*.62;
+ if(t)bookText(ctx,t,cx,cy,`400 ${cs}px ${css}`,S.cText,cs*.16);
 }
 /* ===== K (K. Anderson · R. Spencer): 기보지 칸 =====
    첫 쪽: 위 칸 WHITE · BLACK · OPENING · MOVE 아래 제목 (+ 날짜 · 위치 한 줄) · 중간 쪽: 아래 오른쪽 MOVE 상자 (머리줄 없음)
@@ -1052,7 +1030,7 @@ let saveT=0;
 function persist(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)}
 function set(k,v){const was=secretKind();S[k]=v;const now=secretKind();
  /* 숨은 디자인이 막 켜질 때 한 번만 기본값을 넣음 · 그 뒤로는 패널에서 자유롭게 바꿀 수 있음 */
- if(now&&now!==was){const D=now==='F'?SECRET_DEF_F:SECRET_DEF,{font:_f,...D2}=D;Object.assign(S,S.secFont?D2:D);Object.assign(S,now==='F'?{ratio:'1:1',h:Math.round(W),size:19}:{ratio:'3:4',h:Math.round(W*4/3),size:19});S.secCol={};clearMeasure();loadFonts();sync()}
+ if(now&&now!==was){const D=now==='B'?SECRET_DEF_B:SECRET_DEF,{font:_f,...D2}=D;if(now==='B')S.secFont=false;Object.assign(S,S.secFont?D2:D);Object.assign(S,{ratio:'3:4',h:Math.round(W*4/3),size:now==='B'?D.size:19});S.secCol={};clearMeasure();loadFonts();sync()}
  if(k==='font'&&secretKind())S.secFont=true;persist();if(k==='font'){clearMeasure();loadFonts()}render()}
 
 /* ========== 컨트롤 바인딩 ========== */
