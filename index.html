@@ -50,7 +50,10 @@ button{cursor:pointer}
 /* 레이아웃 */
 .app{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh}
 .pv{background:var(--soft);display:flex;flex-direction:column;min-width:0}
-.stage{flex:1;display:grid;place-items:center;padding:16px;min-height:0;overflow:auto}
+.stage{flex:1;display:grid;padding:16px;min-height:0;overflow:auto}
+.stage>.cvw{margin:auto}
+.cvw.zm,.cvw.zm #cv{max-width:none}
+
 #cv{display:block;max-width:100%;height:auto;box-shadow:0 0 0 1px var(--line);touch-action:none;cursor:grab}
 #cv.drag{cursor:grabbing}
 .cvw{position:relative;width:fit-content;max-width:100%}
@@ -67,11 +70,21 @@ button{cursor:pointer}
 .cvw.auto .cvh,.cvw.auto .cvi,.cvw.auto .cvt{display:none}
 @media(hover:none){.cvh,.cvi,.cvt{display:none}}
 #rz{display:none}
-.bar{display:flex;align-items:center;gap:6px;padding:8px 16px;border-top:1px solid var(--line);background:var(--bg);font:700 10px var(--sans);letter-spacing:.1em}
-.bar .pg{display:flex;align-items:center;gap:2px;margin-right:auto}
-.bar .pg span{min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
-.bar button{border:1px solid var(--fg);background:none;padding:5px 11px;font:700 10px var(--sans);letter-spacing:.1em}
-.bar .pg button{border-color:transparent;padding:6px 8px;font-size:13px;letter-spacing:0}
+.bar{display:flex;align-items:center;gap:6px;padding:5px 8px;border-top:1px solid var(--line);background:var(--bg);font:700 10px var(--sans);letter-spacing:.1em}
+.bar .pg,.bar .zc{display:flex;align-items:center;gap:0;font-variant-numeric:tabular-nums}
+.bar .pg span{min-width:26px;text-align:center;letter-spacing:0;transform:translate(.8px,.7px)}
+.bar .pg button{display:grid;place-items:center;width:18px;height:20px;padding:0}
+.bar .pg svg{display:block}
+.bar .zc{position:relative;margin:0 auto 0 12px;padding-left:2px;color:var(--mut)}
+.bar .zc::before{content:"";position:absolute;left:-6px;top:50%;width:1px;height:10px;margin-top:-5px;background:var(--line)}
+.bar .zc #zv{min-width:42px;padding:2px 0;text-align:center}
+.bar button{border:1px solid var(--fg);background:none;padding:3px 10px;font:700 10px var(--sans);letter-spacing:.1em}
+.bar .pg button,.bar .zc button{border-color:transparent;padding:2px 6px;font-size:13px;letter-spacing:0}
+.bar .zc #zv{font-size:10px;letter-spacing:0;transform:translateY(.7px)}
+.bar .zc button:hover{background:none;color:var(--fg)}
+.bar .pg button:hover{background:none;opacity:.55}
+.bar #copy,.bar #saveAll,.bar #save{border:1px solid var(--line);padding:2px 9px;margin-left:3px;color:var(--mut);background:none;letter-spacing:.03em;transition:color .12s,border-color .12s}
+.bar #copy:hover,.bar #saveAll:hover,.bar #save:hover{background:none;color:var(--fg);border-color:var(--fg)}
 .bar button:hover{background:var(--fg);color:var(--bg)}
 .bar button:disabled{opacity:.25;pointer-events:none}
 .bar button.pri{background:var(--fg);color:var(--bg)}
@@ -103,6 +116,7 @@ input[type=text],select,textarea{width:100%;border:1px solid var(--line);backgro
 input[type=text]:focus,select:focus,textarea:focus{border-color:var(--fg)}
 input::placeholder,textarea::placeholder{color:var(--mut)}
 #fName::placeholder,#fSrc::placeholder{opacity:.5}
+#text::placeholder,#title::placeholder{opacity:.55}
 .fd{position:relative}
 .fdc{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);background:var(--bg);padding:6px 9px;font-size:13px;line-height:1.3;text-align:left}
 .fd.on .fdc,.fdc:focus-visible{border-color:var(--fg);outline:0}
@@ -210,8 +224,8 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
  .pv{position:relative}
  .stage{padding:14px 12px}
  #cv{max-height:44vh;width:auto}
- .bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
- .pn{padding:20px 14px 96px}
+ .bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+ .pn{padding:20px 14px 72px}
 }
 /* 데스크탑: 왼쪽 미리보기 고정, 오른쪽 패널 스크롤 */
 @media(min-width:900px){
@@ -224,7 +238,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
  .pv{height:100vh;position:sticky;top:0}
  .stage{padding:28px}
  #cv{max-height:calc(100vh - 110px);width:auto}
- .bar{padding:9px 28px}
+ .bar{padding:5px 10px}
  .pn{height:100vh;overflow:auto;border-left:1px solid var(--line);padding:26px 22px 44px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.a{opacity:1;transform:none}}
@@ -233,7 +247,8 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
  <section class="pv">
   <div class="stage"><div class="cvw" id="cvw"><canvas id="cv" width="800" height="1000"></canvas><div class="cvh" id="cvh" aria-label="드래그해서 세로 조절 · 더블클릭하면 4:5"></div><div class="cvt" aria-hidden="true">드래그해서 세로 조절 <b>·</b> 더블클릭하면 4:5</div><div class="cvi" id="cvi" aria-hidden="true"></div></div></div>
   <div class="bar">
-   <div class="pg"><button id="prev" aria-label="이전 페이지">←</button><span id="pgi">01 / 01</span><button id="next" aria-label="다음 페이지">→</button></div>
+   <div class="pg"><button id="prev" aria-label="이전 페이지"><svg viewBox="0 0 8 12" width="6" height="9" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6.5 1 1.5 6l5 5"/></svg></button><span id="pgi">1/1</span><button id="next" aria-label="다음 페이지"><svg viewBox="0 0 8 12" width="6" height="9" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1.5 1l5 5-5 5"/></svg></button></div>
+   <div class="zc" id="zc"><button id="zo" aria-label="축소" title="축소">−</button><button id="zv" title="클릭하면 100% (Ctrl+휠로도 확대·축소)">100%</button><button id="zi" aria-label="확대" title="확대">+</button></div>
    <button id="copy">COPY</button><button id="save" class="pri">SAVE</button><button id="saveAll">ALL</button>
   </div>
  </section>
@@ -264,7 +279,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
     <button id="undo" title="되돌리기 (Ctrl+Z)" disabled><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3.5 2.5 6 5 8.5"/><path d="M2.8 6H9a3 3 0 0 1 0 6H7"/></svg></button>
     <button id="redo" title="다시 하기 (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3.5 11.5 6 9 8.5"/><path d="M11.2 6H5a3 3 0 0 0 0 6h2"/></svg></button>
    </div>
-   <textarea id="text" spellcheck="false" placeholder="여기에 붙여넣기"></textarea>
+   <textarea id="text" spellcheck="false" placeholder="✦ update&#10;- 캔버스 사이즈 커스텀 기능 추가 (드래그로 조정도 가능)&#10;- '대사 볼드' 세미볼드로 가독성 완화&#10;- __밑줄__ 오류 수정"></textarea>
    <div class="rh" id="rh" title="드래그해서 높이 조절"><i></i></div>
    </div>
    <p class="hint">
@@ -1022,7 +1037,7 @@ function paint(){
  cv.width=Math.round(W*dpr);cv.height=Math.round(p.H*dpr);
  cv.style.aspectRatio=`${W}/${p.H}`;
  draw(cx,p,pages.length,dpr);
- $('#pgi').textContent=`${String(page+1).padStart(2,'0')} / ${String(pages.length).padStart(2,'0')}`;
+ $('#pgi').textContent=`${page+1}/${pages.length}`;
  $('#prev').disabled=page===0;$('#next').disabled=page>=pages.length-1;$('#saveAll').disabled=pages.length<2;
 }
 /* 폰트 로딩이 끝나면 다시 그림 */
@@ -1099,6 +1114,25 @@ $('#ratio').addEventListener('click',e=>{const b=e.target.closest('button');if(!
  const end=()=>{st=null;cvw.classList.remove('hd')};
  cvh.addEventListener('pointerup',end);cvh.addEventListener('pointercancel',end);
  cvh.addEventListener('dblclick',()=>{if(S.ratio!=='auto')setH(Math.round(W*1.25))})}
+
+/* ---- 화면 확대·축소 (보기만 바뀌고 저장되는 이미지 크기는 그대로) ---- */
+{const cvw=$('#cvw'),stage=document.querySelector('.stage'),zv=$('#zv'),zi=$('#zi'),zo=$('#zo');let z=1;
+ const MIN=.25,MAX=4;
+ const setZ=(v,keep)=>{v=Math.max(MIN,Math.min(MAX,Math.round(v*100)/100));
+  let fx=.5,fy=.5;if(keep){fx=(stage.scrollLeft+stage.clientWidth/2)/Math.max(1,stage.scrollWidth);fy=(stage.scrollTop+stage.clientHeight/2)/Math.max(1,stage.scrollHeight)}
+  z=v;cvw.style.zoom=z===1?'':z;cvw.classList.toggle('zm',z!==1);zv.textContent=Math.round(z*100)+'%';zi.disabled=z>=MAX;zo.disabled=z<=MIN;
+  if(keep){stage.scrollLeft=fx*stage.scrollWidth-stage.clientWidth/2;stage.scrollTop=fy*stage.scrollHeight-stage.clientHeight/2}};
+ const step=d=>setZ(z*(d>0?1.25:.8),true);
+ zi.addEventListener('click',()=>step(1));zo.addEventListener('click',()=>step(-1));zv.addEventListener('click',()=>setZ(1));
+ stage.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();step(e.deltaY<0?1:-1)},{passive:false});
+ document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const t=e.target;if(t&&(t.tagName==='TEXTAREA'||t.tagName==='INPUT'))return;
+  if(e.key==='='||e.key==='+'){e.preventDefault();step(1)}else if(e.key==='-'){e.preventDefault();step(-1)}else if(e.key==='0'){e.preventDefault();setZ(1)}});
+ /* 두 손가락 핀치 */
+ const pts=new Map();let d0=0,z0=1;
+ stage.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;pts.set(e.pointerId,e);if(pts.size===2){const [a,b]=[...pts.values()];d0=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);z0=z}});
+ stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,e);if(pts.size===2&&d0){const [a,b]=[...pts.values()];setZ(z0*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/d0,true)}});
+ const up=e=>{pts.delete(e.pointerId);if(pts.size<2)d0=0};stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+}
 $('#theme').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(S,THEMES[b.dataset.v]);S.secCol={};persist();sync();render()});
 $('#hiSws').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set('hi',b.dataset.c);sync()});
 
