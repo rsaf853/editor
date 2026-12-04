@@ -230,9 +230,9 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
 }
 /* 데스크탑: 왼쪽 미리보기 고정, 오른쪽 패널 스크롤 */
 @media(min-width:900px){
- .app{grid-template-columns:minmax(0,1fr) var(--pw,400px);height:100vh;min-height:0;position:relative}
+ .app{grid-template-columns:minmax(0,1fr) var(--pw,420px);height:100vh;min-height:0;position:relative}
  /* 패널 너비 조절 손잡이 */
- #rz{display:block;position:absolute;top:0;bottom:0;left:calc(100% - var(--pw,400px) - 5px);width:10px;cursor:col-resize;z-index:20;touch-action:none}
+ #rz{display:block;position:absolute;top:0;bottom:0;left:calc(100% - var(--pw,420px) - 5px);width:10px;cursor:col-resize;z-index:20;touch-action:none}
  #rz::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;background:var(--fg);opacity:0;transition:opacity .15s}
  #rz:hover::after,#rz.on::after{opacity:1}
  body.rz{cursor:col-resize;user-select:none}
@@ -1238,7 +1238,7 @@ $('#next').addEventListener('click',()=>{if(page<pages.length-1){page++;render()
 let tT=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),1800)}
 
 /* ---- 패널 너비 조절 (데스크탑) ---- */
-const PW_KEY='rosie_compact_pw',PW_MIN=300,PW_MAX=720,PW_DEF=400;
+const PW_KEY='rosie_compact_pw',PW_MIN=300,PW_MAX=720,PW_DEF=420;
 const app=$('.app'),rz=$('#rz');
 const setPW=w=>{w=Math.round(Math.max(PW_MIN,Math.min(PW_MAX,window.innerWidth-320,w)));app.style.setProperty('--pw',w+'px');return w};
 try{const v=+localStorage.getItem(PW_KEY);if(v)setPW(v)}catch(e){}
