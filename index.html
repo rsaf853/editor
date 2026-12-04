@@ -164,6 +164,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
 .tb .dv{flex:none;width:1px;height:14px;background:var(--line);margin:0 3px}
 .tb .pa span{display:block;font:700 12px/1 var(--sans);padding:0 1px 1px;border-bottom:2.5px solid}
 .tb .sw{width:13px;height:13px;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.tb .rd span{display:block;width:13px;height:13px;background:currentColor}
 .tb .sb small{font-size:8px;margin:5px 0 0 1px}
 .hint{margin:5px 0 0;color:var(--mut);font-size:10.5px;line-height:1.65;letter-spacing:-.02em}
 .hint code{font:600 11px var(--sans);color:var(--fg);background:var(--soft);padding:0 4px}
@@ -270,6 +271,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
     <i class="dv"></i>
     <button data-w="!!" title="강조색 (Ctrl+K)" class="pa"><span id="ptSw">A</span></button>
     <button data-w="==" title="형광펜 (Ctrl+H)" class="hb"><span class="sw" id="hiSw"></span></button>
+    <button data-w="%%" title="가림 (Ctrl+Shift+X)" class="rd"><span></span></button>
     <button data-l="> " title="인용"><svg viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="2" height="12"/><rect x="5" y="3" width="8" height="1.5"/><rect x="5" y="6.25" width="8" height="1.5"/><rect x="5" y="9.5" width="5" height="1.5"/></svg></button>
     <button data-sub title="작은 글씨 &lt;sub&gt;" class="sb">x<small>2</small></button>
     <i class="dv"></i>
@@ -463,23 +465,23 @@ let bgImg=null,imImg=null,page=0,pages=[],layout=null;
 
 /* ========== 파싱 ========== */
 /* 인라인 표기 → 글자 단위 스타일 */
-const MK=/!!|\*\*|~~|__|==|(?<!:)\/\/|<sub>|<\/sub>|\*|"|“|”/gi;
+const MK=/!!|%%|\*\*|~~|__|==|(?<!:)\/\/|<sub>|<\/sub>|\*|"|“|”/gi;
 function inline(src){
  const parts=[];let last=0,m;MK.lastIndex=0;
  while((m=MK.exec(src))){if(m.index>last)parts.push({t:src.slice(last,m.index)});parts.push({m:m[0].toLowerCase(),t:m[0]});last=MK.lastIndex}
  if(last<src.length)parts.push({t:src.slice(last)});
  // 짝이 없는 기호는 글자 그대로
- const tog=['!!','**','~~','__','==','//','*','"'];
+ const tog=['!!','%%','**','~~','__','==','//','*','"'];
  tog.forEach(k=>{const idx=parts.map((p,i)=>p.m===k?i:-1).filter(i=>i>=0);if(idx.length%2)delete parts[idx[idx.length-1]].m});
  /* 둥근 따옴표: “ ” 순서가 아니라 ” ” 처럼 잘못 적어도 번갈아 열고 닫는 걸로 보고 “ ” 로 바로잡음 */
  {let open=-1;parts.forEach((p,i)=>{if(p.m!=='“'&&p.m!=='”')return;if(open<0)open=i;else{parts[open].m='“';parts[open].t='“';p.m='”';p.t='”';open=-1}});if(open>=0)delete parts[open].m}
  [['<sub>','</sub>']].forEach(([o,c])=>{const st=[];parts.forEach((p,i)=>{if(p.m===o)st.push(i);else if(p.m===c){if(st.length){p.pair=true;parts[st.pop()].pair=true}else delete p.m}});st.forEach(i=>delete parts[i].m)});
- const f={b:0,s:0,u:0,h:0,a:0,q:0,sub:0,pt:0,it:0},out=[];
- const push=(t,o)=>{for(const ch of t)out.push({ch,b:f.b,s:f.s,u:f.u,h:f.h,a:f.a,q:f.q,sub:f.sub,pt:f.pt,it:f.it,...o})};
+ const f={b:0,s:0,u:0,h:0,rd:0,a:0,q:0,sub:0,pt:0,it:0},out=[];
+ const push=(t,o)=>{for(const ch of t)out.push({ch,b:f.b,s:f.s,u:f.u,h:f.h,rd:f.rd,a:f.a,q:f.q,sub:f.sub,pt:f.pt,it:f.it,...o})};
  for(const p of parts){
   if(!p.m){push(p.t);continue}
   switch(p.m){
-   case '!!':f.pt^=1;break;case '//':f.it^=1;break;case '**':f.b^=1;break;case '~~':f.s^=1;break;case '__':f.u^=1;break;case '==':f.h^=1;break;
+   case '!!':f.pt^=1;break;case '//':f.it^=1;break;case '**':f.b^=1;break;case '~~':f.s^=1;break;case '__':f.u^=1;break;case '==':f.h^=1;break;case '%%':f.rd^=1;break;
    case '*':f.a^=1;break; /* 별표 기호는 표시 안 함 */
    case '<sub>':f.sub=1;break;case '</sub>':f.sub=0;break;
    case '"':if(!f.q){f.q=1;push(p.t,{qm:1})}else{push(p.t,{qm:1});f.q=0}break;
@@ -554,7 +556,7 @@ function build0(){
  const hasIm=!!imImg,col=hasIm&&(S.imPos==='left'||S.imPos==='right'),band=hasIm&&!col;
  const cwid=Math.max(80,W-2*mx),cx=mx,PW=W+sideEx(),off=sideOff();
  // 대사 이름 칸 폭: 문서 전체에서 가장 긴 이름 기준
- let nameW=0;blocks.forEach(b=>{if(b.k==='dlg'){const sn=size*(SECRET_R?.825:SECRET_F?.75:.78),w=SECRET?[...secNameTxt(b.name)].reduce((a,c)=>a+cw(c,fontOf(SECRET_R?600:700,sn))+(SECRET_R?-.7:-.045*sn),0):advs(b.name,fontOf(1,nameSize())).reduce((a,c)=>a+c,0)-S.ls;nameW=Math.max(nameW,w)}});
+ let nameW=0;blocks.forEach(b=>{if(b.k==='dlg'){const sn=size*(SECRET_R?.825:SECRET_F?.75:.78),w=SECRET?[...secNameTxt(b.name)].reduce((a,c)=>a+cw(c,fontOf(SECRET_R?R_NAME.w:700,sn))+(SECRET_R?R_NAME.ls:-.045*sn),0):advs(b.name,fontOf(1,nameSize())).reduce((a,c)=>a+c,0)-S.ls;nameW=Math.max(nameW,w)}});
  let nameCol;
  if(SECRET){/* E 처럼: 이름 칸 3.2em, 이름은 칸 오른쪽에 붙고 그 옆에 연한 세로선, 글은 그 뒤 .9em */
   const fn=size*(SECRET_R?.825:SECRET_F?.75:.78),r0=SECRET_F?size*3.2:size*3.2-1.3*fn,fx=nameW?Math.max(0,Math.ceil(nameW)+2-r0):0;
@@ -714,8 +716,8 @@ function draw0(ctx,p,total,scale){
    if(!it.qJoin)ctx.fillRect(ox,y-QP-1.5,p.cwid,1.5);
    if(!(nx&&nx.k==='line'&&nx.quote&&nx.qJoin))ctx.fillRect(ox,y+it.h+QP,p.cwid,1.5)}
   else if(!SECRET_R){ctx.fillStyle=S.cAccent;const top=it.qJoin?y-it.gapUsed:y;ctx.fillRect(ox,top,SECRET_F?2.5:2,y+it.h-top)}}
-  if(it.name&&SECRET){const ns=S.size*(SECRET_R?.825:SECRET_F?.75:.78),f=fontOf(SECRET_R?600:700,ns),dh=SECRET_F?it.h:ns*1.6,nb=SECRET_K?base:y+dh/2+ns*.36,nm=[...secNameTxt(it.name)],sp=SECRET_R?-.7:-.045*ns,a=nm.map(c=>cw(c,f)+sp);
-   ctx.font=f;ctx.fillStyle=SECRET_R?S.cSub:S.cAccent;let nx=ox;nm.forEach((ch,i)=>{fillG(ctx,ch,nx,nb,f,ns);nx+=a[i]});
+  if(it.name&&SECRET){const ns=S.size*(SECRET_R?.825:SECRET_F?.75:.78),f=fontOf(SECRET_R?R_NAME.w:700,ns),dh=SECRET_F?it.h:ns*1.6,nb=SECRET_K?base:y+dh/2+ns*.36,nm=[...secNameTxt(it.name)],sp=SECRET_R?R_NAME.ls:-.045*ns,a=nm.map(c=>cw(c,f)+sp);
+   ctx.font=f;ctx.fillStyle=SECRET_R?(isDark(S.bg)?'#ffffff':'#000000'):S.cAccent;let nx=ox;nm.forEach((ch,i)=>{fillG(ctx,ch,nx,nb,f,ns);nx+=a[i]});
    if(SECRET_K){ctx.fillStyle=mixHex(S.bg,S.cSub,.41);const dl=S.size*1.25;ctx.fillRect(ox+F_ND-1.5,y+(it.h-dl)/2,1.5,dl)}}
   else if(it.name){const ns=nameSize(),nb=y+it.h/2+ns*.36;/* 줄 가운데 기준은 그대로 */ctx.font=fontOf(1,ns);ctx.fillStyle=S.cAccent;const a=advs(it.name,ctx.font);let nx=ox;[...it.name].forEach((ch,i)=>{fillG(ctx,ch,nx,nb,ctx.font,ns);nx+=a[i]})}
   if(it.mark){ctx.font=fontOf(0,S.size);ctx.fillStyle=S.cText;ctx.fillText(it.mark,ox,base)}
@@ -735,7 +737,12 @@ function draw0(ctx,p,total,scale){
   const hiTextCol=SECRET_R?S.bg:SECRET||!isDark(S.bg)?S.cAccent:S.bg;
   for(let i=0;i<l.gs.length;i++){if(!l.gs[i].h)continue;let j=i;while(j+1<l.gs.length&&l.gs[j+1].h)j++;
    const sz=it.sz,pd=SECRET_F?sz*.2:SECRET_K?sz*.15:2,a=pos[i]-pd,b=pos[j]+l.gs[j].w+pd;if(SECRET_R){ctx.fillStyle=S.cAccent;ctx.fillRect(a,base-sz*.95,b-a,sz*1.2)}else if(SECRET_K)ctx.fillRect(a,base-sz*.95,b-a,sz*1.25);else if(SECRET_F){ctx.save();ctx.strokeStyle=S.cAccent;ctx.lineWidth=1.1;ctx.strokeRect(a,base-sz*.92,b-a,sz*1.2);ctx.restore()}else ctx.fillRect(a,base-sz*.9,b-a,sz*1.18);i=j}
+  /* 가림 %%: 글자는 아예 안 그리고, 글자 크기만 한 높이의 막대로 이어서 칠함 */
+  ctx.fillStyle=S.cText;
+  for(let i=0;i<l.gs.length;i++){if(!l.gs[i].rd)continue;let j=i;while(j+1<l.gs.length&&l.gs[j+1].rd)j++;
+   const sz=l.gs[i].sz||it.sz,a=pos[i]-1,b=pos[j]+l.gs[j].w+1;ctx.fillRect(a,base-sz*.82,b-a,sz);i=j}
   l.gs.forEach((g,i)=>{
+   if(g.rd)return;
    const ww=g.w+(i<l.gs.length-1?ls+(per&&!spaces?per:0):0);
    const col=g.pt?S.cPoint:g.head===3?hdSub:g.title||g.head?S.cAccent:g.sub||g.a?S.cSub:g.q||((SECRET_K||SECRET_R)&&it.quote)?S.cAccent:S.cText;
    const lineCol=solid&&g.h?hiTextCol:col;
@@ -835,6 +842,8 @@ function secretWrap(fn){
    아래 줄 위로 흰 룩이 쪽마다 조금씩 가고, 나이트는 오른쪽 끝에서 기다리다 마지막 쪽에서 룩을 뛰어넘어 착지.
    쪽번호는 왼쪽(N — M), 이름 × 출처는 끝 쪽 오른쪽. 한 장짜리는 점프 직전 모습(점선)으로 출처만. 좌표는 폭 650(여백 75) 기준을 본문 폭에 맞춰 늘림 */
 const PF_CSS=FONTS.pretendard.css; /* 하단 쪽번호·출처는 폰트를 바꿔도 프리텐다드 고정 */
+/* R 디자인 대사 이름: 굵기(w) · 자간(ls, px) 여기서 조정 · 색은 라이트 #000 / 다크 #fff 고정 */
+const R_NAME={w:600,ls:-.7};
 const R_ROOK='M3 23.2V20H4.6L5.6 11.2H4.4V4.2H7V6.6H8.7V4.2H11.3V6.6H13V4.2H15.6V11.2H14.4L15.4 20H17V23.2Z';
 const R_KN='M3 23.2V20H5.2L7.8 12.8L3 10.4V8L9.2 2.6L15 8.6L16.4 20H17V23.2Z';
 function drawRook(ctx,p,total){
@@ -1186,7 +1195,7 @@ $('#tb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.w)wrapSel(b.dataset.w);else if(b.dataset.l)prefixLines(b.dataset.l);else if('sub' in b.dataset)subLines();else if(b.dataset.ins)insertLine(b.dataset.ins)});
 ta.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='z'){e.preventDefault();hGo(e.shiftKey?1:-1);return}if(k==='y'&&!e.shiftKey){e.preventDefault();hGo(1);return}
- if(k==='b'){e.preventDefault();wrapSel('**')}else if(k==='i'){e.preventDefault();wrapSel('//')}else if(k==='u'){e.preventDefault();wrapSel('__')}else if(k==='h'||(e.shiftKey&&k==='y')){e.preventDefault();wrapSel('==')}else if(k==='k'){e.preventDefault();wrapSel('!!')}});
+ if(k==='b'){e.preventDefault();wrapSel('**')}else if(k==='i'){e.preventDefault();wrapSel('//')}else if(k==='u'){e.preventDefault();wrapSel('__')}else if(k==='h'||(e.shiftKey&&k==='y')){e.preventDefault();wrapSel('==')}else if(k==='x'&&e.shiftKey){e.preventDefault();wrapSel('%%')}else if(k==='k'){e.preventDefault();wrapSel('!!')}});
 /* 붙여넣기: 서식 없는 글자만 + 특수 공백 정리 */
 ta.addEventListener('paste',e=>{const t=e.clipboardData&&e.clipboardData.getData('text/plain');if(t==null)return;e.preventDefault();
  const clean=t.replace(/\r\n?/g,'\n').replace(/[   ]/g,' ').replace(/[​﻿]/g,'');
