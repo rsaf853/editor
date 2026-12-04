@@ -545,12 +545,14 @@ function wrap(gs,avail,first){
 }
 
 /* ========== 레이아웃 & 페이지 ========== */
+/* 왼쪽·오른쪽 이미지: 글 쪽(W)은 그대로 두고 캔버스 옆에 붙여 가로를 넓힘
+   가장자리까지 = 이미지 폭만큼, 아니면 이미지 폭 + 바깥 여백 */
+const sideEx=()=>imImg&&(S.imPos==='left'||S.imPos==='right')?S.imSize+(S.imBleed?0:S.margin):0;
+const sideOff=()=>S.imPos==='left'?sideEx():0;
 function build0(){
  const blocks=parse(S.text),size=S.size,lh=size*S.lh/100,my=S.margin,mx=S.margin;
  const hasIm=!!imImg,col=hasIm&&(S.imPos==='left'||S.imPos==='right'),band=hasIm&&!col;
- const colW=col?S.imSize+IMG_GAP:0;
- const cwid=Math.max(80,W-2*mx-(col?(S.imBleed?Math.max(0,S.imSize+IMG_GAP-mx):colW):0));
- const cx=col&&S.imPos==='left'?(S.imBleed?S.imSize+IMG_GAP:mx+colW):mx;
+ const cwid=Math.max(80,W-2*mx),cx=mx,PW=W+sideEx(),off=sideOff();
  // 대사 이름 칸 폭: 문서 전체에서 가장 긴 이름 기준
  let nameW=0;blocks.forEach(b=>{if(b.k==='dlg'){const sn=size*(SECRET_R?.825:SECRET_F?.75:.78),w=SECRET?[...secNameTxt(b.name)].reduce((a,c)=>a+cw(c,fontOf(SECRET_R?600:700,sn))+(SECRET_R?-.7:-.045*sn),0):advs(b.name,fontOf(1,nameSize())).reduce((a,c)=>a+c,0)-S.ls;nameW=Math.max(nameW,w)}});
  let nameCol;
@@ -651,8 +653,8 @@ function build0(){
   while(out.length>1&&!out[out.length-1].items.length)out.pop();
   return out.map((p,i)=>{
    const top=topFor(i),bot=botFor(i);
-   let h=H;if(auto){h=Math.ceil(top+p.y+afterH+bot);if(col)h=Math.max(h,Math.ceil((S.imBleed?0:my*2)+S.imSize*1.2+bottomPad-my))}
-   return{...p,top,bot,H:h,cx,cwid,col,band,bottomPad,afterH,hasSrc,numOn,idx:i};
+   let h=H;if(auto){h=Math.ceil(top+p.y+afterH+bot);if(col)h=Math.max(h,Math.ceil(S.imSize*1.2+(S.imBleed?0:my*2)))}
+   return{...p,top,bot,H:h,cx,cwid,col,band,bottomPad,afterH,hasSrc,numOn,idx:i,PW,off};
   });
  };
  // 페이지 번호는 2장 이상일 때만 → 번호 자리 없이 먼저 나눠보고, 여러 장이면 번호 자리까지 잡아서 다시
@@ -674,25 +676,30 @@ function imRect(p){
  if(!imImg)return null;const my=S.margin,mx=S.margin,sz=S.imSize,b=S.imBleed;
  if(S.imPos==='top'&&p.idx===0)return b?{x:0,y:0,w:W,h:sz}:{x:mx,y:my,w:W-2*mx,h:sz};
  if(S.imPos==='bottom'&&p.idx===0)return b?{x:0,y:p.H-sz,w:W,h:sz}:{x:mx,y:p.H-p.bottomPad-sz,w:W-2*mx,h:sz};
- if(S.imPos==='left')return b?{x:0,y:0,w:sz,h:p.H}:{x:mx,y:my,w:sz,h:p.H-my-p.bottomPad};
- if(S.imPos==='right')return b?{x:W-sz,y:0,w:sz,h:p.H}:{x:W-mx-sz,y:my,w:sz,h:p.H-my-p.bottomPad};
+ /* 옆 이미지는 넓힌 캔버스 기준 좌표 (글 쪽은 off 만큼 오른쪽으로 밀림) */
+ if(S.imPos==='left')return b?{x:0,y:0,w:sz,h:p.H}:{x:mx,y:my,w:sz,h:p.H-2*my};
+ if(S.imPos==='right')return b?{x:W,y:0,w:sz,h:p.H}:{x:W,y:my,w:sz,h:p.H-2*my};
  return null;
 }
 function draw0(ctx,p,total,scale){
  const H=p.H;
  /* 캔버스 픽셀이 W*scale 반올림으로 남는 가장자리(오른쪽·아래 1px 투명선)가 없도록: 전체 픽셀을 먼저 배경색으로 칠하고, 변환도 실제 픽셀 크기에 맞춤 */
  const cw0=ctx.canvas&&ctx.canvas.width,ch0=ctx.canvas&&ctx.canvas.height;
- if(cw0&&ch0){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=S.bg;ctx.fillRect(0,0,cw0,ch0);ctx.setTransform(cw0/W,0,0,ch0/H,0,0)}
+ if(cw0&&ch0){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=S.bg;ctx.fillRect(0,0,cw0,ch0);ctx.setTransform(cw0/(p.PW||W),0,0,ch0/H,0,0)}
  else ctx.setTransform(scale,0,0,scale,0,0);
- ctx.fillStyle=S.bg;ctx.fillRect(0,0,W,H);
+ const PW=p.PW||W;
+ ctx.fillStyle=S.bg;ctx.fillRect(0,0,PW,H);
  if(bgImg){
-  cover(ctx,bgImg,{x:0,y:0,w:W,h:H},S.bgZoom,S.bgOX,S.bgOY);
+  cover(ctx,bgImg,{x:0,y:0,w:PW,h:H},S.bgZoom,S.bgOX,S.bgOY);
   /* 마스크는 배경색으로 덮음: 라이트=흰색, 다크=어두운색 */
-  if(S.bgTone>0){ctx.fillStyle=hexA(S.bg,S.bgTone/100);ctx.fillRect(0,0,W,H)}
+  if(S.bgTone>0){ctx.fillStyle=hexA(S.bg,S.bgTone/100);ctx.fillRect(0,0,PW,H)}
  }
- if(SECRET_R)drawRook(ctx,p,total);else if(SECRET_K)drawSheet(ctx,p,total);
  const r=imRect(p);
- if(r){cover(ctx,imImg,r,S.imZoom,S.imOX,S.imOY);if(S.imLine){ctx.strokeStyle=S.cSub;ctx.lineWidth=1;ctx.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1)}}
+ if(r&&p.col){cover(ctx,imImg,r,S.imZoom,S.imOX,S.imOY);if(S.imLine){ctx.strokeStyle=S.cSub;ctx.lineWidth=1;ctx.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1)}}
+ /* 이 아래는 글 쪽(W) 좌표 */
+ if(p.off)ctx.translate(p.off,0);
+ if(SECRET_R)drawRook(ctx,p,total);else if(SECRET_K)drawSheet(ctx,p,total);
+ if(r&&!p.col){cover(ctx,imImg,r,S.imZoom,S.imOX,S.imOY);if(S.imLine){ctx.strokeStyle=S.cSub;ctx.lineWidth=1;ctx.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1)}}
 
  const ls=S.ls,ox=p.cx;
  /* 내용 중앙: 남는 세로 공간을 위아래로 나눔 (출처가 본문 아래면 함께 묶어서) */
@@ -980,8 +987,8 @@ function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(paint)}
 function paint(){
  pages=build();page=Math.min(page,pages.length-1);
  const p=pages[page],dpr=Math.min(2,window.devicePixelRatio||1)*1.25;
- cv.width=Math.round(W*dpr);cv.height=Math.round(p.H*dpr);
- cv.style.aspectRatio=`${W}/${p.H}`;
+ cv.width=Math.round((p.PW||W)*dpr);cv.height=Math.round(p.H*dpr);
+ cv.style.aspectRatio=`${p.PW||W}/${p.H}`;
  draw(cx,p,pages.length,dpr);
  $('#pgi').textContent=`${page+1}/${pages.length}`;
  $('#prev').disabled=page===0;$('#next').disabled=page>=pages.length-1;$('#saveAll').disabled=pages.length<2;
@@ -1018,7 +1025,7 @@ function sync(){
  const isAuto=S.ratio==='auto';
  document.querySelectorAll('#vAlign button').forEach(b=>b.disabled=isAuto);
  {const hi=$('#hIn');$('#hN').classList.toggle('off',isAuto);hi.disabled=isAuto;hi.placeholder=isAuto?'자동':'';if(document.activeElement!==hi)hi.value=isAuto?'':S.h;
-  $('#cvw').classList.toggle('auto',isAuto);$('#cvi').textContent=`${W} × ${S.h}`}
+  $('#cvw').classList.toggle('auto',isAuto);$('#cvi').textContent=`${W+sideEx()} × ${S.h}`}
  Object.keys(fmt).forEach(k=>{$('#'+k).value=S[k];$('#'+k+'O').textContent=fmt[k](S[k])});
  ['cText','cAccent','cSub','cPoint'].forEach(k=>$('#'+k).value=effCol(k));['bg','hi'].forEach(k=>$('#'+k).value=S[k]);
  $('#ptSw').style.borderBottomColor=effCol('cPoint');
@@ -1116,10 +1123,10 @@ $('#imDel').addEventListener('click',()=>{imImg=null;sync();render()});
 /* 미리보기 드래그: 본문 이미지 위면 본문 이미지, 아니면 배경 이미지 이동 */
 let drag=null;
 cv.addEventListener('pointerdown',e=>{
- const b=cv.getBoundingClientRect(),k=W/b.width,x=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k,p=pages[page],r=imRect(p);
+ const p=pages[page],b=cv.getBoundingClientRect(),k=(p.PW||W)/b.width,x0=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k,r=imRect(p),x=r&&!p.col?x0-(p.off||0):x0;
  let t=null;
  if(r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)t={img:imImg,r,zoom:S.imZoom,kx:'imOX',ky:'imOY'};
- else if(bgImg)t={img:bgImg,r:{x:0,y:0,w:W,h:p.H},zoom:S.bgZoom,kx:'bgOX',ky:'bgOY'};
+ else if(bgImg)t={img:bgImg,r:{x:0,y:0,w:p.PW||W,h:p.H},zoom:S.bgZoom,kx:'bgOX',ky:'bgOY'};
  if(!t)return;
  const s=Math.max(t.r.w/t.img.width,t.r.h/t.img.height)*t.zoom/100;
  drag={...t,k,sx:e.clientX,sy:e.clientY,ox:S[t.kx],oy:S[t.ky],ovx:t.img.width*s-t.r.w,ovy:t.img.height*s-t.r.h};
@@ -1187,12 +1194,12 @@ ta.addEventListener('paste',e=>{const t=e.clipboardData&&e.clipboardData.getData
 
 /* ---- 내보내기 ---- */
 const EXPORT_SCALE=2;
-function pageBlob(i){return new Promise(res=>{const p=pages[i],c=document.createElement('canvas');const sc=Math.min(EXPORT_SCALE,8000/p.H);c.width=Math.round(W*sc);c.height=Math.round(p.H*sc);draw(c.getContext('2d'),p,pages.length,sc);c.toBlob(res,'image/png')})}
+function pageBlob(i){return new Promise(res=>{const p=pages[i],c=document.createElement('canvas');const sc=Math.min(EXPORT_SCALE,8000/p.H,8000/(p.PW||W));c.width=Math.round((p.PW||W)*sc);c.height=Math.round(p.H*sc);draw(c.getContext('2d'),p,pages.length,sc);c.toBlob(res,'image/png')})}
 const fname=i=>`rosie_${new Date().toISOString().slice(2,10).replace(/-/g,'')}${pages.length>1?'_'+(i+1):''}.png`;
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 /* 모바일: 내려받기가 잘 안 되므로 이미지를 띄워 꾹 눌러 저장 */
 const IS_MOBILE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const pageURL=i=>{const p=pages[i],c=document.createElement('canvas'),sc=Math.min(EXPORT_SCALE,8000/p.H);c.width=Math.round(W*sc);c.height=Math.round(p.H*sc);draw(c.getContext('2d'),p,pages.length,sc);return c.toDataURL('image/png')};
+const pageURL=i=>{const p=pages[i],c=document.createElement('canvas'),sc=Math.min(EXPORT_SCALE,8000/p.H,8000/(p.PW||W));c.width=Math.round((p.PW||W)*sc);c.height=Math.round(p.H*sc);draw(c.getContext('2d'),p,pages.length,sc);return c.toDataURL('image/png')};
 /* 꾹 눌러 저장 창: 한 장씩 보여주고 안에서 앞뒤 페이지로 이동 (옆으로 밀어도 넘어감) */
 let ivIdx=0;const ivCache={};
 function ivShow(){const box=$('#ivs'),n=pages.length;ivIdx=Math.max(0,Math.min(n-1,ivIdx));
