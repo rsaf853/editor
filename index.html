@@ -432,6 +432,8 @@ const hiSoft=h=>{const n=parseInt(h.slice(1),16),f=v=>Math.max(0,2*v-255);return
 const footSize=()=>Math.round(S.size*.75*2)/2;
 /* 대사 이름은 본문보다 1.5px 작게 */
 const NAME_DELTA=1.5,nameSize=()=>S.size-NAME_DELTA;
+/* 이름|대사의 이름 자간: 사이트 전체(숨은 프리셋 포함) -0.04em 고정 */
+const NAME_LS=-.04;
 const BLANK_RATIO=.35;
 const mixHex=(a,b,t)=>{const p=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]},A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 /* 굵은 글꼴이 없는 폰트는 글자 크기에 맞춰 테두리를 덧그려 굵게 */
@@ -523,6 +525,7 @@ function kern(a,b,font){if(!b||a===' '||b===' ')return 0;const k=font+'\u0000'+a
 function kernAll(gs){for(let i=0;i<gs.length;i++){const g=gs[i],n=gs[i+1];g.w=cw(g.ch,g.font)+(n&&n.font===g.font?kern(g.ch,n.ch,g.font):0)}return gs}
 /* 문자열을 글자별 x 위치로 (이름·출처용) */
 function advs(str,font){const cs=[...str];return cs.map((ch,i)=>cw(ch,font)+kern(ch,cs[i+1],font)+S.ls)}
+function nameAdvs(str,font,ns){const cs=[...str];return cs.map((ch,i)=>cw(ch,font)+kern(ch,cs[i+1],font)+NAME_LS*ns)}
 function glyphs(g,size,forceBold){
  /* 대사 본문의 따옴표 기호는 자동으로 뺌 */
  return kernAll(g.filter(c=>!(c.qm&&c.inDlg)).map(c=>{const H=c.head?HEAD[c.head]:null,sz=c.sub?size*SUB_SCALE:H?size*H.s:size,font=fontOf(H?(c.b?Math.max(700,H.w):H.w):(c.b||forceBold?1:(S.qBold&&c.q)?(FONTS[S.font].semi?600:1):0)||(SECRET_R&&c.h?500:0),sz);return{...c,sz,font,med:!!(SECRET_R&&c.h&&!H&&!c.b&&!forceBold&&!(S.qBold&&c.q)&&S.font!=='pretendard')}}));
@@ -556,7 +559,7 @@ function build0(){
  const hasIm=!!imImg,col=hasIm&&(S.imPos==='left'||S.imPos==='right'),band=hasIm&&!col;
  const cwid=Math.max(80,W-2*mx),cx=mx,PW=W+sideEx(),off=sideOff();
  // 대사 이름 칸 폭: 문서 전체에서 가장 긴 이름 기준
- let nameW=0;blocks.forEach(b=>{if(b.k==='dlg'){const sn=size*(SECRET_R?.85:SECRET_F?.75:.78),w=SECRET?[...secNameTxt(b.name)].reduce((a,c)=>a+cw(c,SECRET_R?rNameF(sn):fontOf(700,sn))+(SECRET_R?R_NAME.ls*sn:-.045*sn),0):advs(b.name,fontOf(1,nameSize())).reduce((a,c)=>a+c,0)-S.ls;nameW=Math.max(nameW,w)}});
+ let nameW=0;blocks.forEach(b=>{if(b.k==='dlg'){const sn=size*(SECRET_R?.85:SECRET_F?.75:.78),w=SECRET?[...secNameTxt(b.name)].reduce((a,c)=>a+cw(c,fontOf(700,sn))+(SECRET_K?-.045:NAME_LS)*sn,0):nameAdvs(b.name,fontOf(1,nameSize()),nameSize()).reduce((a,c)=>a+c,0)-NAME_LS*nameSize();nameW=Math.max(nameW,w)}});
  let nameCol;
  if(SECRET){/* E 처럼: 이름 칸 3.2em, 이름은 칸 오른쪽에 붙고 그 옆에 연한 세로선, 글은 그 뒤 .9em */
   const fn=size*(SECRET_R?.85:SECRET_F?.75:.78),r0=SECRET_F?size*3.2:size*3.2-1.3*fn,fx=nameW?Math.max(0,Math.ceil(nameW)+2-r0):0;
@@ -622,7 +625,7 @@ function build0(){
   const kfs=S.size*.72,kfr=S.size*.68,kSheetH=SECRET_K?K_FTR_H():0,
    kTop=p=>p===0?K_TM()+K_HDR_H(cwid)+1.7*S.size:K_TM(),
    myT=p=>SECRET_K?kTop(p):my,
-   bPad=p=>SECRET_K&&p>0?Math.round(.55*my+kSheetH+.6*S.size):bottomPad;
+   bPad=p=>SECRET_K&&(p>0||(!auto&&H>K_TALL))?Math.round(.55*my+kSheetH+.6*S.size):bottomPad;
   const topFor=p=>band&&S.imPos==='top'&&p===0?(S.imBleed?S.imSize+IMG_GAP+Math.min(my,30):my+bandH):myT(p);
   const botFor=p=>band&&S.imPos==='bottom'&&p===0?(S.imBleed?S.imSize+IMG_GAP+Math.min(my,30):bottomPad+bandH):bPad(p);
   const out=[];let cur={items:[],y:0},pi=0;
@@ -661,7 +664,7 @@ function build0(){
  };
  // 페이지 번호는 2장 이상일 때만 → 번호 자리 없이 먼저 나눠보고, 여러 장이면 번호 자리까지 잡아서 다시
  let res=paginate(false);
- if(S.fNumFmt!=='off'&&res.length>1)res=paginate(true);
+ if(S.fNumFmt!=='off'&&(res.length>1||(SECRET_K&&!auto&&H>K_TALL)))res=paginate(true);
  return res;
 }
 
@@ -716,10 +719,10 @@ function draw0(ctx,p,total,scale){
    if(!it.qJoin)ctx.fillRect(ox,y-QP-1.5,p.cwid,1.5);
    if(!(nx&&nx.k==='line'&&nx.quote&&nx.qJoin))ctx.fillRect(ox,y+it.h+QP,p.cwid,1.5)}
   else if(!SECRET_R){ctx.fillStyle=S.cAccent;const top=it.qJoin?y-it.gapUsed:y;ctx.fillRect(ox,top,SECRET_F?2.5:2,y+it.h-top)}}
-  if(it.name&&SECRET){const ns=S.size*(SECRET_R?.85:SECRET_F?.75:.78),f=SECRET_R?rNameF(ns):fontOf(700,ns),dh=SECRET_F?it.h:ns*1.6,nb=SECRET_K?base:y+dh/2+ns*.36,nm=[...secNameTxt(it.name)],sp=SECRET_R?R_NAME.ls*ns:-.045*ns,a=nm.map(c=>cw(c,f)+sp);
-   ctx.font=f;ctx.fillStyle=SECRET_R?(isDark(S.bg)?'#ffffff':'#000000'):S.cAccent;let nx=ox;nm.forEach((ch,i)=>{if(SECRET_R)ctx.fillText(ch,nx,nb);else fillG(ctx,ch,nx,nb,f,ns);nx+=a[i]});
+  if(it.name&&SECRET){const ns=S.size*(SECRET_R?.85:SECRET_F?.75:.78),f=fontOf(700,ns),dh=SECRET_F?it.h:ns*1.6,nb=SECRET_K?base:y+dh/2+ns*.36,nm=[...secNameTxt(it.name)],sp=(SECRET_K?-.045:NAME_LS)*ns,a=nm.map(c=>cw(c,f)+sp);
+   ctx.font=f;ctx.fillStyle=SECRET_R?(isDark(S.bg)?'#ffffff':'#000000'):S.cAccent;let nx=ox;nm.forEach((ch,i)=>{fillG(ctx,ch,nx,nb,f,ns);nx+=a[i]});
    if(SECRET_K){ctx.fillStyle=mixHex(S.bg,S.cSub,.41);const dl=S.size*1.25;ctx.fillRect(ox+F_ND-1.5,y+(it.h-dl)/2,1.5,dl)}}
-  else if(it.name){const ns=nameSize(),nb=y+it.h/2+ns*.36;/* 줄 가운데 기준은 그대로 */ctx.font=fontOf(1,ns);ctx.fillStyle=S.cAccent;const a=advs(it.name,ctx.font);let nx=ox;[...it.name].forEach((ch,i)=>{fillG(ctx,ch,nx,nb,ctx.font,ns);nx+=a[i]})}
+  else if(it.name){const ns=nameSize(),nb=y+it.h/2+ns*.36;/* 줄 가운데 기준은 그대로 */ctx.font=fontOf(1,ns);ctx.fillStyle=S.cAccent;const a=nameAdvs(it.name,ctx.font,ns);let nx=ox;[...it.name].forEach((ch,i)=>{fillG(ctx,ch,nx,nb,ctx.font,ns);nx+=a[i]})}
   if(it.mark){ctx.font=fontOf(0,S.size);ctx.fillStyle=S.cText;ctx.fillText(it.mark,ox,base)}
   const avail=it.w-(it.indent||0);
   let x=ox+it.x+(it.indent||0),extra=0,spaces=0;
@@ -799,6 +802,7 @@ function draw0(ctx,p,total,scale){
    이름 칸 / 출처 칸에 아래처럼 넣으면 해당 디자인으로 그림 (화면에 따로 표시 없음)
    K : 이름 K. Anderson / 출처 R. Spencer     → 기보지 칸(WHITE · BLACK · OPENING · DATE · EVENT · RESULT · MOVE · 서명)
    R : 이름 Kai Anderson / 출처 Ray Spencer   → 아래 줄 위로 흰 룩이 가고, 나이트가 마지막 쪽에서 룩을 뛰어넘음 */
+const K_TALL=1480; /* K 디자인: 세로가 이 값보다 크면 한 쪽짜리여도 끝 쪽 아래 칸(RESULT·서명·MOVE)을 넣음 */
 let SECRET=false,SECRET_F=false,SECRET_K=false,SECRET_R=false,F_NR=0,F_ND=0,META={};
 const _nk=t=>String(t).trim().toLowerCase().replace(/\s+/g,' ');
 const secretKind=()=>{const n=_nk(S.fName),r=_nk(S.fSrc);if(n==='k. anderson'&&r==='r. spencer')return'K';if(n==='kai anderson'&&r==='ray spencer')return'R';return null};
@@ -842,9 +846,7 @@ function secretWrap(fn){
    아래 줄 위로 흰 룩이 쪽마다 조금씩 가고, 나이트는 오른쪽 끝에서 기다리다 마지막 쪽에서 룩을 뛰어넘어 착지.
    쪽번호는 왼쪽(N — M), 이름 × 출처는 끝 쪽 오른쪽. 한 장짜리는 점프 직전 모습(점선)으로 출처만. 좌표는 폭 650(여백 75) 기준을 본문 폭에 맞춰 늘림 */
 const PF_CSS=FONTS.pretendard.css; /* 하단 쪽번호·출처는 폰트를 바꿔도 프리텐다드 고정 */
-/* R 디자인 대사 이름: 굵기(w) · 자간(ls, px) 여기서 조정 · 색은 라이트 #000 / 다크 #fff 고정 */
-const R_NAME={w:700,ls:-.04}; /* ls는 em (이름 글자 크기 기준) · 이름 폰트는 프리텐다드 고정 */
-const rNameF=sz=>`${R_NAME.w} ${sz}px ${PF_CSS}`;
+/* R 디자인 대사 이름: 색은 라이트 #000 / 다크 #fff 고정 · 폰트는 고른 폰트를 따라감 · 자간은 NAME_LS(-0.04em) */
 const R_ROOK='M3 23.2V20H4.6L5.6 11.2H4.4V4.2H7V6.6H8.7V4.2H11.3V6.6H13V4.2H15.6V11.2H14.4L15.4 20H17V23.2Z';
 const R_KN='M3 23.2V20H5.2L7.8 12.8L3 10.4V8L9.2 2.6L15 8.6L16.4 20H17V23.2Z';
 function drawRook(ctx,p,total){
@@ -930,7 +932,7 @@ function kSig(ctx,key,x,ly,bw,bh,sc=1,dx=0,dy=0){
 const K_HDR_H=w=>kHdr(w).h;
 function drawSheet(ctx,p,total){
  const H=p.H,my=S.margin,css=FONTS[S.font].css,bl=K_BL,f=S.size,a=.8*f;
- const lc=mixHex(S.bg,S.cSub,.41),multi=total>1,first=p.idx===0,last=multi&&p.idx===total-1;
+ const lc=mixHex(S.bg,S.cSub,.41),multi=total>1||(S.ratio!=='auto'&&p.H>K_TALL),first=p.idx===0,last=multi&&p.idx===total-1;
  const x0=p.cx,w=p.cwid,x1=x0+w,wB=S.font==='pretendard'?800:700;
  const fn=(wt,sz)=>`${wt} ${sz}px ${css}`,fnP=(wt,sz)=>`${wt} ${sz}px ${PF_CSS}`; /* 하단(쪽번호·RESULT·MOVE·서명 라벨)은 프리텐다드 고정 */
  const wn=(s,fo,sp=0)=>[...s].reduce((t,c)=>t+cw(c,fo)+sp,0);
