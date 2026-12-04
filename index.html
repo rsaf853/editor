@@ -844,7 +844,7 @@ function secretWrap(fn){
 const PF_CSS=FONTS.pretendard.css; /* 하단 쪽번호·출처는 폰트를 바꿔도 프리텐다드 고정 */
 /* R 디자인 대사 이름: 굵기(w) · 자간(ls, px) 여기서 조정 · 색은 라이트 #000 / 다크 #fff 고정 */
 const R_NAME={w:700,ls:-.04}; /* ls는 em (이름 글자 크기 기준) · 이름 폰트는 프리텐다드 고정 */
-const rNameF=sz=>`${R_NAME.w} ${sz}px ${PF_CSS}`;
+const rNameF=sz=>`${R_NAME.w} ${sz}px`;
 const R_ROOK='M3 23.2V20H4.6L5.6 11.2H4.4V4.2H7V6.6H8.7V4.2H11.3V6.6H13V4.2H15.6V11.2H14.4L15.4 20H17V23.2Z';
 const R_KN='M3 23.2V20H5.2L7.8 12.8L3 10.4V8L9.2 2.6L15 8.6L16.4 20H17V23.2Z';
 function drawRook(ctx,p,total){
