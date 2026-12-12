@@ -280,7 +280,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
     <button id="undo" title="되돌리기 (Ctrl+Z)" disabled><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3.5 2.5 6 5 8.5"/><path d="M2.8 6H9a3 3 0 0 1 0 6H7"/></svg></button>
     <button id="redo" title="다시 하기 (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3.5 11.5 6 9 8.5"/><path d="M11.2 6H5a3 3 0 0 0 0 6h2"/></svg></button>
    </div>
-   <textarea id="text" spellcheck="false" placeholder="- 각주/코멘트 기능을 추가했습니다.&#10;- 원하시는 폰트가 있으시면 편히 문의주세요^_^"></textarea>
+   <textarea id="text" spellcheck="false" placeholder="- 각주/코멘트 기능을 추가했습니다.&#10;- 푸터 (이름/출처/페이지 번호) 색 지정 가능&#10;- 원하시는 폰트가 있으시면 편히 문의주세요^_^"></textarea>
    <div class="rh" id="rh" title="드래그해서 높이 조절"><i></i></div>
    </div>
    <p class="hint">
@@ -379,10 +379,13 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
    </div>
    <div class="r2">
     <div class="f"><label>구분 기호</label><div class="seg" id="fSep"><button data-v="|">|</button><button data-v="/">/</button><button data-v="">여백</button></div></div>
+    <div class="f"><label>색상</label><label class="cl" style="border-color:var(--fg);justify-content:flex-start;margin:0;color:var(--fg)"><input type="color" id="fCol"><span style="color:var(--fg);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">푸터 내용</span></label></div>
+   </div>
+   <div class="r2">
+    <div class="f"><label>자리</label><div class="seg" id="fPlace"><button data-v="bottom">최하단</button><button data-v="after">본문 끝</button></div></div>
     <div class="f"><label>정렬</label><div class="seg" id="fAlign"><button data-v="left" aria-label="왼쪽"><svg viewBox="0 0 14 12" width="14" height="12" fill="currentColor" aria-hidden="true"><rect x="0" y="0.0" width="14" height="1.5"/><rect x="0" y="3.5" width="9" height="1.5"/><rect x="0" y="7.0" width="14" height="1.5"/><rect x="0" y="10.5" width="7" height="1.5"/></svg></button><button data-v="center" aria-label="가운데"><svg viewBox="0 0 14 12" width="14" height="12" fill="currentColor" aria-hidden="true"><rect x="0" y="0.0" width="14" height="1.5"/><rect x="2.5" y="3.5" width="9" height="1.5"/><rect x="0" y="7.0" width="14" height="1.5"/><rect x="3.5" y="10.5" width="7" height="1.5"/></svg></button><button data-v="right" aria-label="오른쪽"><svg viewBox="0 0 14 12" width="14" height="12" fill="currentColor" aria-hidden="true"><rect x="0" y="0.0" width="14" height="1.5"/><rect x="5" y="3.5" width="9" height="1.5"/><rect x="0" y="7.0" width="14" height="1.5"/><rect x="7" y="10.5" width="7" height="1.5"/></svg></button></div></div>
    </div>
-   <div class="f"><label>자리</label><div class="seg" id="fPlace"><button data-v="bottom">페이지 맨 아래</button><button data-v="after">본문 바로 아래</button></div></div>
-   <div class="f" style="margin:0"><label>페이지 번호 <span>2장 이상일 때</span></label><div class="seg" id="fNumFmt"><button data-v="off">없음</button><button data-v="of">1 / 3</button><button data-v="n">1</button></div></div>
+   <div class="f" style="margin:0"><label>페이지 번호 <span>2장 이상일 때</span></label><div class="seg" id="fNumFmt"><button data-v="off">없음</button><button data-v="n">1</button><button data-v="dash">1 — 3</button><button data-v="of">1 / 3</button></div></div>
   </div>
 
   <div class="sec a" style="--i:6">
@@ -452,18 +455,18 @@ const DEF={title:'',text:'',font:'pretendard',align:'left',size:20,lh:160,ls:-0.
  ...THEMES.light,hi:'#EDEDED',hiMode:'solid',qBold:false,cPoint:'#006EFF',
  ratio:'4:5',h:1000,margin:70,bgTone:0,bgZoom:100,bgOX:0,bgOY:0,
  imPos:'top',imSize:360,imZoom:100,imOX:0,imOY:0,imBleed:false,imLine:false,
- fName:'',fSrc:'',fSep:'|',fAlign:'center',fPlace:'bottom',fNumFmt:'of',vAlign:'top',secCol:{}};
+ fName:'',fSrc:'',fSep:'|',fAlign:'center',fPlace:'bottom',fNumFmt:'of',fCol:'',vAlign:'top',secCol:{}};
 const KEY='rosie_compact_v1';
 let S={...DEF};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)S={...DEF,...fixCanvas(v)}}catch(e){}
 delete S.width;if(!S.secCol||typeof S.secCol!=='object')S.secCol={};
-if(S.fNum===false)S.fNumFmt='off';delete S.fNum;if(S.fNumFmt==='pad')S.fNumFmt='n';if(!['off','of','n'].includes(S.fNumFmt))S.fNumFmt='of';
+if(S.fNum===false)S.fNumFmt='off';delete S.fNum;if(S.fNumFmt==='pad')S.fNumFmt='n';if(!['off','of','n','dash'].includes(S.fNumFmt))S.fNumFmt='of';
 if(String(S.cPoint).toLowerCase()==='#e0608a')S.cPoint='#3A6FE0';
 if(S.font==='nexon'||S.font==='bookkgothic')S.font='pretendard';
 if(!(S.font in FONTS))S.font='pretendard';
 if(['#111111','#080808'].includes(String(S.bg).toLowerCase()))S.bg='#070707';
 if(S.hiMode!=='soft')S.hiMode='solid';
-if(!['|','/',''].includes(S.fSep))S.fSep='|';
+if(!['|','/',''].includes(S.fSep))S.fSep='|';if(!/^#[0-9a-f]{6}$/i.test(S.fCol||''))S.fCol='';
 {const M={'#ffb3ee':'#FFE0F9','#a8e6ff':'#DBF7FF','#b5f2bc':'#DBFFDF','#fff27a':'#FFFDC0','#d9d9d9':'#EDEDED','#ffccf4':'#FFE0F9','#c9f0ff':'#DBF7FF','#cef7d3':'#DBFFDF','#fff7a8':'#FFFDC0','#e6e6e6':'#EDEDED','#ffbdf0':'#FFE0F9','#b6eaff':'#DBF7FF','#bff4c5':'#DBFFDF','#fff38c':'#FFFDC0','#dcdcdc':'#EDEDED','#ff9be6':'#FFE0F9','#7fd8ff':'#DBF7FF','#8beb9a':'#DBFFDF','#ffec66':'#FFFDC0','#cfcfcf':'#EDEDED','#ff6fd8':'#FFE0F9','#45c4ff':'#DBF7FF','#4fe06a':'#DBFFDF','#ffe01a':'#FFFDC0','#c2c2c2':'#EDEDED','#f9ff7f':'#FFFDC0','#ffc1f3':'#FFE0F9','#b7efff':'#DBF7FF','#b7ffbf':'#DBFFDF','#ffe981':'#FFFDC0','#dbdbdb':'#EDEDED','#fff4c0':'#FFFDC0'};const k=String(S.hi).toLowerCase();if(M[k])S.hi=M[k]}
 S.bgTone=Math.min(90,Math.abs(+S.bgTone||0));
 normCanvas();
@@ -861,7 +864,7 @@ function draw0(ctx,p,total,scale){
  if(p.fnL&&p.fnL.length)drawFn(ctx,p,H,ox);
  // ---- 출처(이름 진하게 · 출처 연하게) + 페이지 번호 ----
  if(SECRET)return;
- const f=fontOf(0,footSize()),soft=hexA(S.cText,.45),nameCol=hexA(S.cText,.8);ctx.font=f;
+ const f=fontOf(0,footSize()),soft=S.fCol||hexA(S.cText,.45),nameCol=S.fCol||hexA(S.cText,.8);ctx.font=f;
  /* 이름은 볼드: 프리텐다드는 600, 나머지는 700 */
  const fB=`${S.font==='pretendard'?600:700} ${footSize()}px ${FONTS[S.font].css}`;
  const wOf=str=>str?advs(str,f).reduce((a,c)=>a+c,0)-ls:0;
@@ -875,7 +878,7 @@ function draw0(ctx,p,total,scale){
  const nmT=nm,sepT=nm&&sr?(S.fSep?`  ${S.fSep}  `:'  '):'',srT=sr;
  const wN=nmT?advs(nmT,fB).reduce((a,c)=>a+c,0)-ls:0,wS=wOf(sepT),wR=wOf(srT);
  const ws=p.hasSrc?wN+(nmT&&sepT?ls:0)+wS+(sepT&&srT?ls:0)+wR:0;
- const n=p.idx+1,pl=!p.numOn?'':S.fNumFmt==='n'?`${n}`:`${n} / ${total}`,wp=wOf(pl);
+ const n=p.idx+1,pl=!p.numOn?'':S.fNumFmt==='n'?`${n}`:S.fNumFmt==='dash'?`${n} — ${total}`:`${n} / ${total}`,wp=wOf(pl);
  const tw=ws+(ws&&wp?GAP:0)+wp;
  if(tw){
   const y=p.afterH>0?oy+p.y+FOOT_GAP+footSize()*.9:by;
@@ -1132,7 +1135,7 @@ function sync(){
  {const hi=$('#hIn');$('#hN').classList.toggle('off',isAuto);hi.disabled=isAuto;hi.placeholder=isAuto?'자동':'';if(document.activeElement!==hi)hi.value=isAuto?'':S.h;
   $('#cvw').classList.toggle('auto',isAuto);$('#cvi').textContent=`${W+sideEx()} × ${S.h}`}
  Object.keys(fmt).forEach(k=>{$('#'+k).value=S[k];$('#'+k+'O').textContent=fmt[k](S[k])});
- ['cText','cAccent','cSub','cPoint'].forEach(k=>$('#'+k).value=effCol(k));['bg','hi'].forEach(k=>$('#'+k).value=S[k]);
+ ['cText','cAccent','cSub','cPoint'].forEach(k=>$('#'+k).value=effCol(k));['bg','hi'].forEach(k=>$('#'+k).value=S[k]);$('#fCol').value=S.fCol||S.cText;
  $('#ptSw').style.borderBottomColor=effCol('cPoint');
  ['imBleed','imLine','qBold'].forEach(k=>$('#'+k).checked=S[k]);
  [['align','align'],['imPos','imPos'],['fSep','fSep'],['fAlign','fAlign'],['fPlace','fPlace'],['vAlign','vAlign'],['hiMode','hiMode'],['fNumFmt','fNumFmt']].forEach(([id,k])=>document.querySelectorAll(`#${id} button`).forEach(b=>b.classList.toggle('on',b.dataset.v===S[k])));
@@ -1153,6 +1156,7 @@ Object.keys(fmt).forEach(k=>$('#'+k).addEventListener('input',e=>{const v=+e.tar
  if(k!=='bg'&&secretKind()){S.secCol={...(S.secCol||{}),[k]:e.target.value};persist();render();$('#ptSw').style.borderBottomColor=effCol('cPoint');return}
  set(k,e.target.value);sync()}));
 $('#hi').addEventListener('input',e=>{set('hi',e.target.value);sync()});
+$('#fCol').addEventListener('input',e=>{set('fCol',e.target.value);sync()});
 ['imBleed','imLine','qBold'].forEach(k=>$('#'+k).addEventListener('change',e=>set(k,e.target.checked)));
 [['align','align'],['imPos','imPos'],['fSep','fSep'],['fAlign','fAlign'],['fPlace','fPlace'],['vAlign','vAlign'],['hiMode','hiMode'],['fNumFmt','fNumFmt']].forEach(([id,k])=>$('#'+id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(k==='imPos'&&S.imPos!==b.dataset.v){const isCol=v=>v==='left'||v==='right';if(isCol(b.dataset.v)!==isCol(S.imPos))S.imSize=isCol(b.dataset.v)?280:360}
