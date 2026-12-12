@@ -864,7 +864,7 @@ function draw0(ctx,p,total,scale){
  if(p.fnL&&p.fnL.length)drawFn(ctx,p,H,ox);
  // ---- 출처(이름 진하게 · 출처 연하게) + 페이지 번호 ----
  if(SECRET)return;
- const f=fontOf(0,footSize()),soft=S.fCol||hexA(S.cText,.45),nameCol=S.fCol||hexA(S.cText,.8);ctx.font=f;
+ const f=fontOf(0,footSize()),soft=S.fCol?hexA(S.fCol,.7):hexA(S.cText,.45),nameCol=S.fCol||hexA(S.cText,.8);ctx.font=f;
  /* 이름은 볼드: 프리텐다드는 600, 나머지는 700 */
  const fB=`${S.font==='pretendard'?600:700} ${footSize()}px ${FONTS[S.font].css}`;
  const wOf=str=>str?advs(str,f).reduce((a,c)=>a+c,0)-ls:0;
@@ -883,14 +883,14 @@ function draw0(ctx,p,total,scale){
  if(tw){
   const y=p.afterH>0?oy+p.y+FOOT_GAP+footSize()*.9:by;
   let x=S.fAlign==='left'?ra:S.fAlign==='right'?rb-tw:(ra+rb-tw)/2;
-  if(S.fAlign==='left'&&wp){put(pl,x,y,soft);x+=wp+(ws?GAP:0)}
+  if(S.fAlign==='left'&&wp){put(pl,x,y,S.fCol||soft);x+=wp+(ws?GAP:0)}
   if(ws){
    if(nmT){put(nmT,x,y,nameCol,fB);x+=wN+(sepT?ls:0)}
    if(sepT){put(sepT,x,y,nameCol);x+=wS+(srT?ls:0)}
    if(srT){put(srT,x,y,nmT?soft:nameCol);x+=wR}
    x+=wp?GAP:0;
   }
-  if(S.fAlign!=='left'&&wp)put(pl,x,y,soft);
+  if(S.fAlign!=='left'&&wp)put(pl,x,y,S.fCol||soft);
  }
 }
 
