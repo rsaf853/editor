@@ -866,7 +866,7 @@ function draw0(ctx,p,total,scale){
  if(SECRET)return;
  const f=fontOf(0,footSize()),soft=S.fCol?hexA(S.fCol,.7):hexA(S.cText,.45),nameCol=S.fCol||hexA(S.cText,.8);ctx.font=f;
  /* 이름은 볼드: 프리텐다드는 600, 나머지는 700 */
- const fB=`${S.font==='pretendard'?600:700} ${footSize()}px ${FONTS[S.font].css}`;
+ const fB=`${S.font==='pretendard'?650:700} ${footSize()}px ${FONTS[S.font].css}`;
  const wOf=str=>str?advs(str,f).reduce((a,c)=>a+c,0)-ls:0;
  const put=(str,x,y,col,ff=f)=>{if(!str)return;ctx.font=ff;ctx.fillStyle=col;const a=advs(str,ff);[...str].forEach((ch,i)=>{ctx.fillText(ch,x,y);x+=a[i]});ctx.font=f};
  // 좌우는 본문 글 영역 끝에 맞춤
