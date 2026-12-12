@@ -70,17 +70,18 @@ button{cursor:pointer}
 .cvw.auto .cvh,.cvw.auto .cvi,.cvw.auto .cvt{display:none}
 @media(hover:none){.cvh,.cvi,.cvt{display:none}}
 #rz{display:none}
-.bar{display:flex;align-items:center;gap:6px;padding:5px 8px;border-top:1px solid var(--line);background:var(--bg);font:700 10px var(--sans);letter-spacing:.1em}
+.bar{display:flex;align-items:center;gap:6px;padding:5px 8px;border-top:1px solid var(--line);background:var(--bg);font:700 11px var(--sans);letter-spacing:.1em}
 .bar .pg,.bar .zc{display:flex;align-items:center;gap:0;font-variant-numeric:tabular-nums}
-.bar .pg span{min-width:26px;text-align:center;letter-spacing:0;transform:translate(.8px,.7px)}
-.bar .pg button{display:grid;place-items:center;width:18px;height:20px;padding:0}
-.bar .pg svg{display:block}
+.bar .pg span{min-width:36px;font-size:10.5px;text-align:center;letter-spacing:0;transform:translate(.8px,.7px)}
+.bar .pg button{display:grid;place-items:center;width:20px;height:22px;padding:0}
+.bar .pg svg{display:block;width:8px;height:12px}
+.bar .pg{margin-left:4px}
 .bar .zc{position:relative;margin:0 auto 0 12px;padding-left:2px;color:var(--mut)}
 .bar .zc::before{content:"";position:absolute;left:-6px;top:50%;width:1px;height:10px;margin-top:-5px;background:var(--line)}
 .bar .zc #zv{min-width:42px;padding:2px 0;text-align:center}
-.bar button{border:1px solid var(--fg);background:none;padding:3px 10px;font:700 10px var(--sans);letter-spacing:.1em}
+.bar button{border:1px solid var(--fg);background:none;padding:4px 11px;font:700 11px var(--sans);letter-spacing:.1em}
 .bar .pg button,.bar .zc button{border-color:transparent;padding:2px 6px;font-size:13px;letter-spacing:0}
-.bar .zc #zv{font-size:10px;letter-spacing:0;transform:translateY(.7px)}
+.bar .zc #zv{font-size:11px;letter-spacing:0;transform:translateY(.7px)}
 .bar .zc button:hover{background:none;color:var(--fg)}
 .bar .pg button:hover{background:none;opacity:.55}
 .bar #copy,.bar #saveAll,.bar #save{border:1px solid var(--line);padding:2px 9px;margin-left:3px;color:var(--mut);background:none;letter-spacing:.03em;transition:color .12s,border-color .12s}
@@ -227,6 +228,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
  #cv{max-height:44vh;width:auto}
  .bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
  .pn{padding:20px 14px 72px}
+ .bar .zc{display:none}.bar .pg{margin-right:auto}
 }
 /* 데스크탑: 왼쪽 미리보기 고정, 오른쪽 패널 스크롤 */
 @media(min-width:900px){
