@@ -273,7 +273,6 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
     <button data-w="==" title="형광펜 (Ctrl+H)" class="hb"><span class="sw" id="hiSw"></span></button>
     <button data-w="%%" title="가림 (Ctrl+Shift+X)" class="rd"><span></span></button>
     <button data-l="> " title="인용"><svg viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="2" height="12"/><rect x="5" y="3" width="8" height="1.5"/><rect x="5" y="6.25" width="8" height="1.5"/><rect x="5" y="9.5" width="5" height="1.5"/></svg></button>
-    <button data-sub title="작은 글씨 &lt;sub&gt;" class="sb">x<small>2</small></button>
     <i class="dv"></i>
     <button data-ins="---" title="구분선"><svg viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="1" y="6.25" width="12" height="1.5"/></svg></button>
     <button data-ins="===" title="페이지 나눔"><svg viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M3 1h8v4.5H9.5V2.5h-5v3H3z"/><path d="M3 8.5h1.5v3h5v-3H11V13H3z"/><rect x="0.5" y="6.25" width="13" height="1.5" opacity=".45"/></svg></button>
@@ -286,7 +285,8 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
    </div>
    <p class="hint">
     <code>이름｜대사</code> <code>이름: "대사"</code> 자동 정렬 · <code>&lt;sub&gt;</code> 자동 변환<br>
-    <code>#·##·###</code> 소제목 · <code>- 목록</code> · <code>---</code> 구분선 · <code>===</code> 페이지 나눔
+    <code>#·##·###</code> 소제목 · <code>---</code> 구분선 · <code>===</code> 페이지 나눔<br>
+    <code>[내용]^각주^</code> 번호 각주 · <code>[내용]{코멘트}</code> 문장/단어 코멘트
    </p>
   </div>
 
@@ -442,6 +442,10 @@ const isDark=h=>{const n=parseInt(String(h).slice(1),16);return((n>>16&255)*.299
 /* 제목 단계: 본문 크기 대비 비율 · 굵기 (본문 20 기준 26 / 22 / 20 / 17) */
 let TITLE_SCALE=1.3,TITLE_W=800,HEAD={1:{s:1.1,w:700},2:{s:1,w:600},3:{s:.85,w:500}};
 const FOOT_GAP=32,PARA=3, NAME_GAP=35, IMG_GAP=30,  SUB_SCALE=.8, HI_ALPHA=.5;
+/* 각주·코멘트: 번호 각주는 위첨자(본문의 58%), 단어 코멘트는 본문의 70% 크기 */
+const FN_SCALE=.58,CM_SCALE=.7;
+let FN=[],CMN=[];
+const cmSize=()=>Math.round(S.size*CM_SCALE*2)/2;
 let TITLE_GAP_SCALE=1.2,QUOTE_PAD=16;
 
 const DEF={title:'',text:'',font:'pretendard',align:'left',size:20,lh:160,ls:-0.5,indent:0,
@@ -478,8 +482,15 @@ function inline(src){
  /* 둥근 따옴표: “ ” 순서가 아니라 ” ” 처럼 잘못 적어도 번갈아 열고 닫는 걸로 보고 “ ” 로 바로잡음 */
  {let open=-1;parts.forEach((p,i)=>{if(p.m!=='“'&&p.m!=='”')return;if(open<0)open=i;else{parts[open].m='“';parts[open].t='“';p.m='”';p.t='”';open=-1}});if(open>=0)delete parts[open].m}
  [['<sub>','</sub>']].forEach(([o,c])=>{const st=[];parts.forEach((p,i)=>{if(p.m===o)st.push(i);else if(p.m===c){if(st.length){p.pair=true;parts[st.pop()].pair=true}else delete p.m}});st.forEach(i=>delete parts[i].m)});
- const f={b:0,s:0,u:0,h:0,rd:0,a:0,q:0,sub:0,pt:0,it:0},out=[];
- const push=(t,o)=>{for(const ch of t)out.push({ch,b:f.b,s:f.s,u:f.u,h:f.h,rd:f.rd,a:f.a,q:f.q,sub:f.sub,pt:f.pt,it:f.it,...o})};
+ const f={b:0,s:0,u:0,h:0,rd:0,a:0,q:0,sub:0,pt:0,it:0,cm:0,cmf:0},out=[];
+ const push=(t,o)=>{const cs=[...t];for(let i=0;i<cs.length;i++){const ch=cs[i];
+  /* 각주 번호 \uE001n\uE002 · 코멘트 구간 \uE010n\uE011 … \uE012 (parse 앞단에서 넣은 표식) */
+  if(ch==='\uE001'||ch==='\uE010'){let j=i+1,d='';while(j<cs.length&&/\d/.test(cs[j])){d+=cs[j];j++}
+   if(ch==='\uE001'){for(const c of d)out.push({ch:c,fn:1,fnid:+d,b:0,s:0,u:0,h:0,rd:0,a:0,q:0,sub:0,pt:0,it:0,cm:0,cmf:0})}else{f.cm=+d;f.cmf=1}
+   i=j;continue}
+  if(ch==='\uE012'){f.cm=0;f.cmf=0;continue}
+  if(ch==='\uE002'||ch==='\uE011')continue;
+  out.push({ch,b:f.b,s:f.s,u:f.u,h:f.h,rd:f.rd,a:f.a,q:f.q,sub:f.sub,pt:f.pt,it:f.it,cm:f.cm,cmf:f.cmf,...o});f.cmf=0}};
  for(const p of parts){
   if(!p.m){push(p.t);continue}
   switch(p.m){
@@ -494,9 +505,16 @@ function inline(src){
  return out;
 }
 const DLG=[/^([^{}|｜\n]{1,30}?)\s*[|｜]\s*(.*)$/,/^([^\s:{}|｜"“”][^:{}|｜"“”\n]{0,14}?)\s*[:：]\s*(["“”].*)$/];
+/* [내용]^각주^ → 번호 각주 · [내용]{코멘트} → 단어 밑 코멘트. 짝이 안 맞으면 그대로 글자로 남음 */
+function prep(text){
+ FN=[];CMN=[];
+ return text
+  .replace(/\[([^\[\]\n]+?)\]\^([^\^\n]+?)\^/g,(m,a,b)=>{FN.push(b);return a+'\uE001'+FN.length+'\uE002'})
+  .replace(/\[([^\[\]\n]+?)\]\{([^{}\n]+?)\}/g,(m,a,b)=>{CMN.push(b);return '\uE010'+CMN.length+'\uE011'+a+'\uE012'});
+}
 function parse(text){
  const out=[];
- for(let raw of text.replace(/\r\n?/g,'\n').replace(/ /g,' ').split('\n')){
+ for(let raw of prep(text).replace(/\r\n?/g,'\n').replace(/ /g,' ').split('\n')){
   const t=raw.trim();let m;
   if(/^={3,}$/.test(t)){out.push({k:'page'});continue}
   if(/^(-{3,}|—{2,}|─{2,})$/.test(t)){out.push({k:'hr'});continue}
@@ -528,7 +546,7 @@ function advs(str,font){const cs=[...str];return cs.map((ch,i)=>cw(ch,font)+kern
 function nameAdvs(str,font,ns){const cs=[...str];return cs.map((ch,i)=>cw(ch,font)+kern(ch,cs[i+1],font)+NAME_LS*ns)}
 function glyphs(g,size,forceBold){
  /* 대사 본문의 따옴표 기호는 자동으로 뺌 */
- return kernAll(g.filter(c=>!(c.qm&&c.inDlg)).map(c=>{const H=c.head?HEAD[c.head]:null,sz=c.sub?size*SUB_SCALE:H?size*H.s:size,font=fontOf(H?(c.b?Math.max(700,H.w):H.w):(c.b||forceBold?1:(S.qBold&&c.q)?(FONTS[S.font].semi?600:1):0)||(SECRET_R&&c.h?500:0),sz);return{...c,sz,font,med:!!(SECRET_R&&c.h&&!H&&!c.b&&!forceBold&&!(S.qBold&&c.q)&&S.font!=='pretendard')}}));
+ return kernAll(g.filter(c=>!(c.qm&&c.inDlg)).map(c=>{const H=c.head?HEAD[c.head]:null,sz=c.fn?size*FN_SCALE:c.sub?size*SUB_SCALE:H?size*H.s:size,font=fontOf(c.fn?(FONTS[S.font].semi?600:1):H?(c.b?Math.max(700,H.w):H.w):(c.b||forceBold?1:(S.qBold&&c.q)?(FONTS[S.font].semi?600:1):0)||(SECRET_R&&c.h?500:0),sz);return{...c,sz,font,med:!!(SECRET_R&&c.h&&!H&&!c.b&&!forceBold&&!(S.qBold&&c.q)&&S.font!=='pretendard')}}));
 }
 function wrap(gs,avail,first){
  const ls=S.ls,lines=[];let cur=[],cw_=0;
@@ -549,6 +567,42 @@ function wrap(gs,avail,first){
  return lines.map((l,i)=>({gs:l,w:l.reduce((s,x)=>s+adv(x),0)-(l.length?ls:0),first:i===0,last:i===lines.length-1}));
 }
 
+/* ========== 단어 밑 코멘트 ==========
+   한 줄 안에서 코멘트가 붙을 자리(밑줄 구간·글자 위치·줄 단)를 미리 정함. 정렬은 본문 정렬을 따라감:
+   왼쪽·양끝 → 단어 왼쪽에 맞춤 / 가운데 → 단어 가운데 / 오른쪽 → 단어 오른쪽 */
+function noteGlyphs(id,maxW){
+ const src=CMN[id-1];if(!src||!src.trim())return null;
+ const cs=cmSize(),ls2=S.ls*cs/S.size;
+ let gs=glyphs(inline(src.trim()),cs).filter(g=>!g.fn);if(!gs.length)return null;
+ const wd=a=>a.reduce((s,g)=>s+g.w+ls2,0)-(a.length?ls2:0);
+ let w=wd(gs);
+ if(w>maxW){const el={...gs[gs.length-1],ch:'…'};el.w=cw('…',el.font);while(gs.length>1&&wd(gs)+el.w+ls2>maxW)gs.pop();gs=gs.concat(el);w=wd(gs)}
+ return{gs,w};
+}
+function cmPlan(l,w,indent,align,seen){
+ const gs=l.gs,ls=S.ls,cs=cmSize();
+ if(!gs.some(g=>g.cm))return null;
+ let acc=0;const rx=gs.map(g=>{const v=acc;acc+=g.w+ls;return v});
+ const avail=w-indent,sh=indent+(align==='center'?(avail-l.w)/2:align==='right'?avail-l.w:0);
+ const runs=[],ends=[-1e9,-1e9,-1e9,-1e9];let rows=0;
+ for(let i=0;i<gs.length;){
+  const id=gs[i].cm;if(!id){i++;continue}
+  let j=i;while(j+1<gs.length&&gs[j+1].cm===id)j++;
+  let a=i,b=j;while(a<=b&&gs[a].ch===' ')a++;while(b>=a&&gs[b].ch===' ')b--;
+  i=j+1;if(a>b)continue;
+  const r={a,b,id,n:null,row:0};
+  if(!seen.has(id)){seen.add(id);const n=noteGlyphs(id,w);
+   if(n){const x0=sh+rx[a],x1=sh+rx[b]+gs[b].w;
+    let nx=align==='center'?(x0+x1)/2-n.w/2:align==='right'?x1-n.w:x0;
+    nx=Math.max(0,Math.min(nx,w-n.w));
+    let row=0;while(row<3&&nx<ends[row]+cs*.5)row++;
+    ends[row]=nx+n.w;r.n=n;r.row=row;rows=Math.max(rows,row+1)}}
+  runs.push(r)}
+ return runs.length?{runs,rows}:null;
+}
+/* 코멘트가 있는 줄만 그 아래로 늘어나는 높이 */
+const cmEx=(rows,ih,sz)=>{const cs=cmSize(),under=ih/2+sz*.36+sz*.22,bottom=under+3+cs*1.07+(rows-1)*cs*1.3;return Math.max(0,Math.ceil(bottom-ih))+1};
+
 /* ========== 레이아웃 & 페이지 ========== */
 /* 왼쪽·오른쪽 이미지: 글 쪽(W)은 그대로 두고 캔버스 옆에 붙여 가로를 넓힘
    가장자리까지 = 이미지 폭만큼, 아니면 이미지 폭 + 바깥 여백 */
@@ -566,7 +620,7 @@ function build0(){
   F_NR=r0+fx;F_ND=size*3.2-.9*fn+fx;nameCol=SECRET_K?(nameW?Math.min(Math.max(size*3,Math.ceil(nameW)+size*1.5)+size*1.5,cwid*.45):0):SECRET_R?(nameW?Math.min(Math.max(size*2.3,Math.ceil(nameW)+2)+size*1.75,cwid*.45):0):(nameW?Math.min(size*3.2+.9*size+fx,cwid*.45):0);if(SECRET_K)F_ND=nameCol-size*1.5}
  else nameCol=nameW?Math.min(Math.ceil(nameW)+NAME_GAP,cwid*.45):0;
 
- const items=[];let prev=null,lastDlg=false;
+ const items=[],cmSeen=new Set();let prev=null,lastDlg=false;
  // 제목
  const capT='';
  const pushCap=()=>{if(!capT)return;const sl=lh*SUB_SCALE;wrap(glyphs([...capT].map(ch=>({ch,sub:1})),size),cwid,0).forEach((l,i)=>items.push({k:'line',l,x:0,w:cwid,h:sl,gap:i?0:2,align:'left',sz:size*SUB_SCALE}))};
@@ -604,7 +658,8 @@ function build0(){
   const kqStart=SECRET_K&&isQ&&prev!=='quote',KQP=S.size*.5;
   if(kqStart)items.push({k:'space',h:KQP,gap:gapB});
   wl.forEach((l,i)=>{
-   items.push({k:'line',blk:bi,li:i,ln:wl.length,hd:hl,keepNext:head&&i===wl.length-1,l,x,w,h:lhh,gap:i?0:(kqStart?0:isQ&&prev==='quote'?PARA:gapB),align:hl===3?'right':al,indent:i===0?first:0,quote:isQ,qJoin:isQ&&(i>0||prev==='quote'),name:isD&&i===0?b.name:null,mark:isL&&i===0?b.mark:null,sz:isS?size*SUB_SCALE:HL?size*HL.s:size,...(HL?{h:lhh*HL.s}:{})});
+   const lal=hl===3?'right':al,lsz=isS?size*SUB_SCALE:HL?size*HL.s:size,lhn=HL?lhh*HL.s:lhh,cp=cmPlan(l,w,i===0?first:0,lal,cmSeen);
+   items.push({k:'line',blk:bi,li:i,ln:wl.length,hd:hl,keepNext:head&&i===wl.length-1,l,x,w,h:lhh,gap:i?0:(kqStart?0:isQ&&prev==='quote'?PARA:gapB),align:lal,indent:i===0?first:0,quote:isQ,qJoin:isQ&&(i>0||prev==='quote'),name:isD&&i===0?b.name:null,mark:isL&&i===0?b.mark:null,sz:lsz,...(HL?{h:lhh*HL.s}:{}),cm:cp?cp.runs:null,ex:cp?cmEx(cp.rows,lhn,lsz):0});
   });
   if(SECRET_K&&isQ&&!(blocks[bi+1]&&blocks[bi+1].k==='quote'))items.push({k:'space',h:KQP,gap:0});
   prev=isQ?'quote':b.k;lastDlg=isD||(lastDlg&&isS);
@@ -618,6 +673,10 @@ function build0(){
  const after=hasSrc&&S.fPlace==='after',afterH=after?FOOT_GAP+footSize()*1.3:0;
  const bandH=band?S.imSize+IMG_GAP:0;
  const auto=S.ratio==='auto',H=auto?0:S.h;
+ /* 번호 각주: 그 쪽에 나온 번호만 쪽 아래에 모음 (본문 아래 짧은 선 + 번호 목록) */
+ const fs0=footSize(),flh=fs0*S.lh/100,fnNW=Math.ceil(cw('0',fontOf(0,fs0))*String(Math.max(1,FN.length)).length+cw('[',fontOf(0,fs0))+cw(']',fontOf(0,fs0)))+Math.round(fs0*.7),FN_PAD=Math.round(size*.9),FN_SEPG=Math.round(size*.45),FN_ITG=3,fnC=new Map();
+ const fnLines=id=>{let r=fnC.get(id);if(!r){const ls=wrap(glyphs(inline(FN[id-1]||''),fs0),Math.max(40,cwid-fnNW),0);r={ls,h:ls.length*flh};fnC.set(id,r)}return r};
+ const fnH=ids=>ids.length?FN_PAD+1+FN_SEPG+ids.reduce((a,n,i)=>a+fnLines(n).h+(i?FN_ITG:0),0):0;
  const paginate=numOn=>{
   const srcBottom=hasSrc&&!after;
   const bottomPad=SECRET_R?135:SECRET_F?Math.round(my*.9/1.05):SECRET_K?my:(srcBottom||(numOn&&!after))?Math.max(my,footBase(my)+footSize()+30):my;
@@ -628,15 +687,20 @@ function build0(){
    bPad=p=>SECRET_K&&(p>0||(!auto&&H>K_TALL))?Math.round(.55*my+kSheetH+.6*S.size):bottomPad;
   const topFor=p=>band&&S.imPos==='top'&&p===0?(S.imBleed?S.imSize+IMG_GAP+Math.min(my,30):my+bandH):myT(p);
   const botFor=p=>band&&S.imPos==='bottom'&&p===0?(S.imBleed?S.imSize+IMG_GAP+Math.min(my,30):bottomPad+bandH):bPad(p);
-  const out=[];let cur={items:[],y:0},pi=0;
-  const cap=()=>auto?Infinity:H-topFor(pi)-botFor(pi)-afterH;
-  const flush=()=>{out.push(cur);pi++;cur={items:[],y:0}};
+  const out=[];let cur={items:[],y:0,fns:[],fnH:0},pi=0;
+  const cap=fh=>auto?Infinity:H-topFor(pi)-botFor(pi)-afterH-(fh==null?cur.fnH:fh);
+  const flush=()=>{out.push(cur);pi++;cur={items:[],y:0,fns:[],fnH:0}};
+  const fnOf=it=>it.k==='line'&&it.l?[...new Set(it.l.gs.filter(x=>x.fn).map(x=>x.fnid))]:[];
+  const refn=()=>{const a=[];cur.items.forEach(z=>fnOf(z).forEach(n=>{if(!a.includes(n))a.push(n)}));cur.fns=a;cur.fnH=fnH(a)};
   const add=it=>{const g=cur.items.length?it.gap:0;if(!cur.items.length&&it.blank)return;
-   cur.items.push({...it,y:cur.y+g,qJoin:!!it.qJoin&&cur.items.length>0,gapUsed:g});cur.y+=g+it.h};
+   const pv=cur.items[cur.items.length-1],pex=pv?pv.ex||0:0;
+   cur.items.push({...it,y:cur.y+g,qJoin:!!it.qJoin&&cur.items.length>0,gapUsed:g+pex});cur.y+=g+it.h+(it.ex||0);
+   const nf=fnOf(it).filter(n=>!cur.fns.includes(n));if(nf.length){cur.fns=cur.fns.concat(nf);cur.fnH=fnH(cur.fns)}};
   for(const it of items){
    if(it.k==='page'){flush();continue}
    const g=cur.items.length?it.gap:0;
-   if(cur.items.length&&cur.y+g+it.h>cap()+0.5){
+   const nf0=fnOf(it).filter(n=>!cur.fns.includes(n)),fh2=nf0.length?fnH(cur.fns.concat(nf0)):cur.fnH;
+   if(cur.items.length&&cur.y+g+it.h+(it.ex||0)>cap(fh2)+0.5){
     /* 자연스럽게 끊기: 최대 한 줄만 다음 장으로 넘겨서
        - 문단 첫 줄 하나만 아래에 홀로 남지 않게
        - 문단 마지막 줄 하나만 다음 장 맨 위에 홀로 가지 않게
@@ -648,7 +712,7 @@ function build0(){
     while(cur.items.length>1&&cur.items[cur.items.length-1].blank){cur.items.pop()}
     if(mv>=cur.items.length)mv=0;
     const carry=mv?cur.items.splice(cur.items.length-mv,mv):[];
-    if(cur.items.length){const z=cur.items[cur.items.length-1];cur.y=z.y+z.h}
+    if(cur.items.length){const z=cur.items[cur.items.length-1];cur.y=z.y+z.h+(z.ex||0)}refn();
     flush();carry.forEach(add);
    }
    add(it);
@@ -658,8 +722,8 @@ function build0(){
   while(out.length>1&&!out[out.length-1].items.length)out.pop();
   return out.map((p,i)=>{
    const top=topFor(i),bot=botFor(i);
-   let h=H;if(auto){h=Math.ceil(top+p.y+afterH+bot);if(col)h=Math.max(h,Math.ceil(S.imSize*1.2+(S.imBleed?0:my*2)))}
-   return{...p,top,bot,H:h,cx,cwid,col,band,bottomPad,afterH,hasSrc,numOn,idx:i,PW,off};
+   let h=H;if(auto){h=Math.ceil(top+p.y+afterH+p.fnH+bot);if(col)h=Math.max(h,Math.ceil(S.imSize*1.2+(S.imBleed?0:my*2)))}
+   return{...p,top,bot,H:h,cx,cwid,col,band,bottomPad,afterH,hasSrc,numOn,idx:i,PW,off,fnL:p.fns.map(id=>({id,ls:fnLines(id).ls})),fnM:{nw:fnNW,pad:FN_PAD,sepg:FN_SEPG,itg:FN_ITG,lh:flh,fs:fs0}};
   });
  };
  // 페이지 번호는 2장 이상일 때만 → 번호 자리 없이 먼저 나눠보고, 여러 장이면 번호 자리까지 잡아서 다시
@@ -686,6 +750,33 @@ function imRect(p){
  if(S.imPos==='right')return b?{x:W,y:0,w:sz,h:p.H}:{x:W,y:my,w:sz,h:p.H-2*my};
  return null;
 }
+/* 단어 밑 코멘트: 보조색 밑줄 + 바로 아래 작은 글씨 (정렬은 본문 정렬을 따라감) */
+function drawCm(ctx,it,l,pos,ox,base){
+ const sz=it.sz,cs=cmSize(),rh=cs*1.3,under=base+sz*.22,th=Math.max(1,sz/20),ls2=S.ls*cs/S.size,lo=ox+it.x,hi=lo+it.w;
+ it.cm.forEach(r=>{
+  const a=pos[r.a],b=pos[r.b]+l.gs[r.b].w;
+  ctx.fillStyle=S.cSub;ctx.fillRect(a,Math.round(under),b-a,th);
+  const n=r.n;if(!n)return;
+  let nx=it.align==='center'?(a+b)/2-n.w/2:it.align==='right'?b-n.w:a;
+  nx=Math.max(lo,Math.min(nx,hi-n.w));
+  const nb=under+3+cs*.82+r.row*rh;
+  n.gs.forEach(g=>{if(g.ch!==' '){ctx.font=g.font;ctx.fillStyle=g.pt?S.cPoint:S.cSub;fillG(ctx,g.ch,nx,nb,g.font,g.sz,g.med)}nx+=g.w+ls2});
+ });
+}
+/* 번호 각주: 쪽 아래에 짧은 선 + 번호 목록 */
+function drawFn(ctx,p,H,ox){
+ const m=p.fnM,fs=m.fs,flh=m.lh;
+ let y=H-p.bot-p.fnH+m.pad;
+ ctx.fillStyle=S.cText;ctx.fillRect(ox,Math.round(y),Math.min(p.cwid,Math.round(fs*4)),1);
+ y+=1+m.sepg;
+ const nf=fontOf(FONTS[S.font].semi?600:1,fs);
+ p.fnL.forEach((e,k)=>{if(k)y+=m.itg;
+  e.ls.forEach((l,i)=>{const base=y+flh/2+fs*.36;
+   if(i===0){ctx.font=nf;ctx.fillStyle=S.cAccent;fillG(ctx,'['+e.id+']',ox,base,nf,fs)}
+   let x=ox+m.nw;l.gs.forEach(g=>{if(g.ch!==' '){ctx.font=g.font;ctx.fillStyle=g.pt?S.cPoint:S.cText;fillG(ctx,g.ch,x,base,g.font,g.sz,g.med)}x+=g.w+S.ls});
+   y+=flh});
+ });
+}
 function draw0(ctx,p,total,scale){
  const H=p.H;
  /* 캔버스 픽셀이 W*scale 반올림으로 남는 가장자리(오른쪽·아래 1px 투명선)가 없도록: 전체 픽셀을 먼저 배경색으로 칠하고, 변환도 실제 픽셀 크기에 맞춤 */
@@ -708,7 +799,7 @@ function draw0(ctx,p,total,scale){
 
  const ls=S.ls,ox=p.cx;
  /* 내용 중앙: 남는 세로 공간을 위아래로 나눔 (출처가 본문 아래면 함께 묶어서) */
- const oy=p.top+(S.vAlign==='center'&&S.ratio!=='auto'?Math.max(0,(H-p.top-p.bot-p.y-p.afterH)/2):0);
+ const oy=p.top+(S.vAlign==='center'&&S.ratio!=='auto'?Math.max(0,(H-p.top-p.bot-p.y-p.afterH-(p.fnH||0))/2):0);
  ctx.textBaseline='alphabetic';
  for(const it of p.items){
   const y=oy+it.y;
@@ -739,15 +830,16 @@ function draw0(ctx,p,total,scale){
   /* 불투명 형광펜 글자: 밝은 배경이면 대사색, 어두운 배경이면 배경색(반전 느낌) */
   const hiTextCol=SECRET_R?S.bg:SECRET||!isDark(S.bg)?S.cAccent:S.bg;
   for(let i=0;i<l.gs.length;i++){if(!l.gs[i].h)continue;let j=i;while(j+1<l.gs.length&&l.gs[j+1].h)j++;
-   const sz=it.sz,pd=SECRET_F?sz*.2:SECRET_K?sz*.15:2,a=pos[i]-pd,b=pos[j]+l.gs[j].w+pd;if(SECRET_R){ctx.fillStyle=S.cAccent;ctx.fillRect(a,base-sz*.95,b-a,sz*1.2)}else if(SECRET_K)ctx.fillRect(a,base-sz*.95,b-a,sz*1.25);else if(SECRET_F){ctx.save();ctx.strokeStyle=S.cAccent;ctx.lineWidth=1.1;ctx.strokeRect(a,base-sz*.92,b-a,sz*1.2);ctx.restore()}else ctx.fillRect(a,base-sz*.9,b-a,sz*1.18);i=j}
+   const sz=it.sz,pd=SECRET_F?sz*.2:SECRET_K?sz*.15:1,a=Math.max(ox,pos[i]-pd),b=Math.min(ox+p.cwid,pos[j]+l.gs[j].w+pd);if(SECRET_R){ctx.fillStyle=S.cAccent;ctx.fillRect(a,base-sz*.95,b-a,sz*1.2)}else if(SECRET_K)ctx.fillRect(a,base-sz*.95,b-a,sz*1.25);else if(SECRET_F){ctx.save();ctx.strokeStyle=S.cAccent;ctx.lineWidth=1.1;ctx.strokeRect(a,base-sz*.92,b-a,sz*1.2);ctx.restore()}else ctx.fillRect(a,base-sz*.9,b-a,sz*1.18);i=j}
   /* 가림 %%: 글자는 아예 안 그리고, 글자 크기만 한 높이의 막대로 이어서 칠함 */
   ctx.fillStyle=S.cText;
   for(let i=0;i<l.gs.length;i++){if(!l.gs[i].rd)continue;let j=i;while(j+1<l.gs.length&&l.gs[j+1].rd)j++;
    const sz=l.gs[i].sz||it.sz,a=pos[i]-1,b=pos[j]+l.gs[j].w+1;ctx.fillRect(a,base-sz*.82,b-a,sz);i=j}
+  if(it.cm)drawCm(ctx,it,l,pos,ox,base);
   l.gs.forEach((g,i)=>{
    if(g.rd)return;
    const ww=g.w+(i<l.gs.length-1?ls+(per&&!spaces?per:0):0);
-   const col=g.pt?S.cPoint:g.head===3?hdSub:g.title||g.head?S.cAccent:g.sub||g.a?S.cSub:g.q||((SECRET_K||SECRET_R)&&it.quote)?S.cAccent:S.cText;
+   const col=g.fn?S.cAccent:g.pt?S.cPoint:g.head===3?hdSub:g.title||g.head?S.cAccent:g.sub||g.a?S.cSub:g.q||((SECRET_K||SECRET_R)&&it.quote)?S.cAccent:S.cText;
    const lineCol=solid&&g.h?hiTextCol:col;
    /* 밑줄·취소선은 공백에도 그려서 단어 사이가 끊기지 않게 */
    const deco=()=>{
@@ -760,12 +852,13 @@ function draw0(ctx,p,total,scale){
    if(g.ch===' '){deco();return}
    ctx.font=g.font;ctx.fillStyle=lineCol;
    /* 기울임: 한글 폰트엔 이탤릭이 없어서 글자를 살짝 기울여 그림 */
-   if(g.it){ctx.save();ctx.translate(pos[i],base);ctx.transform(1,0,-.2,1,0,0);fillG(ctx,g.ch,0,0,g.font,g.sz,g.med);ctx.restore()}else fillG(ctx,g.ch,pos[i],base,g.font,g.sz,g.med);
+   if(g.it){ctx.save();ctx.translate(pos[i],base);ctx.transform(1,0,-.2,1,0,0);fillG(ctx,g.ch,0,0,g.font,g.sz,g.med);ctx.restore()}else fillG(ctx,g.ch,pos[i],g.fn?base-it.sz*.36:base,g.font,g.sz,g.med);
    deco();
   });
   /* K: 큰 제목(#) 뒤로 연한 줄 */
   if(SECRET_K&&it.hd===1&&it.li===it.ln-1){const ex=x+l.w+.6*it.sz,rx=ox+p.cwid;if(rx-ex>8){ctx.fillStyle=mixHex(S.bg,S.cSub,.41);ctx.fillRect(ex,Math.round(y+it.h/2),rx-ex,1.5)}}
  }
+ if(p.fnL&&p.fnL.length)drawFn(ctx,p,H,ox);
  // ---- 출처(이름 진하게 · 출처 연하게) + 페이지 번호 ----
  if(SECRET)return;
  const f=fontOf(0,footSize()),soft=hexA(S.cText,.45),nameCol=hexA(S.cText,.8);ctx.font=f;
@@ -1193,9 +1286,15 @@ function insertLine(s){
  const v=ta.value,a=ta.selectionStart,before=v.slice(0,a),after=v.slice(ta.selectionEnd);
  const str=(before&&!before.endsWith('\n')?'\n':'')+s+(after.startsWith('\n')?'':'\n');replaceSel(a,ta.selectionEnd,str);
 }
+/* 선택한 글을 [글]^^ (번호 각주) 또는 [글]{} (단어 밑 코멘트)로 감싸고, 커서를 안쪽에 둠 */
+function wrapNote(k){
+ const a=ta.selectionStart,b=ta.selectionEnd,sel=ta.value.slice(a,b).replace(/\n/g,' '),o=k==='fn'?'^':'{',c=k==='fn'?'^':'}';
+ replaceSel(a,b,'['+sel+']'+o+c);
+ const q=sel?a+sel.length+3:a+1;ta.setSelectionRange(q,q);
+}
 $('#tb').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
 $('#tb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.w)wrapSel(b.dataset.w);else if(b.dataset.l)prefixLines(b.dataset.l);else if('sub' in b.dataset)subLines();else if(b.dataset.ins)insertLine(b.dataset.ins)});
+ if(b.dataset.w)wrapSel(b.dataset.w);else if(b.dataset.l)prefixLines(b.dataset.l);else if('sub' in b.dataset)subLines();else if(b.dataset.n)wrapNote(b.dataset.n);else if(b.dataset.ins)insertLine(b.dataset.ins)});
 ta.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
  if(k==='z'){e.preventDefault();hGo(e.shiftKey?1:-1);return}if(k==='y'&&!e.shiftKey){e.preventDefault();hGo(1);return}
  if(k==='b'){e.preventDefault();wrapSel('**')}else if(k==='i'){e.preventDefault();wrapSel('//')}else if(k==='u'){e.preventDefault();wrapSel('__')}else if(k==='h'||(e.shiftKey&&k==='y')){e.preventDefault();wrapSel('==')}else if(k==='x'&&e.shiftKey){e.preventDefault();wrapSel('%%')}else if(k==='k'){e.preventDefault();wrapSel('!!')}});
