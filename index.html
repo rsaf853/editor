@@ -226,7 +226,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
  .pv{position:relative}
  .stage{padding:14px 12px}
  #cv{max-height:44vh;width:auto}
- .bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+ .bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:6px 16px calc(6px + env(safe-area-inset-bottom)) 8px}
  .pn{padding:20px 14px 72px}
  .bar .zc{display:none}.bar .pg{margin-right:auto}
 }
@@ -1310,7 +1310,7 @@ ta.addEventListener('paste',e=>{const t=e.clipboardData&&e.clipboardData.getData
  if(!document.execCommand('insertText',false,clean)){ta.setRangeText(clean,ta.selectionStart,ta.selectionEnd,'end')}set('text',ta.value);loadFontsSoon()});
 
 /* ---- 내보내기 ---- */
-const EXPORT_SCALE=2;
+const EXPORT_SCALE=3;
 function pageBlob(i){return new Promise(res=>{const p=pages[i],c=document.createElement('canvas');const sc=Math.min(EXPORT_SCALE,8000/p.H,8000/(p.PW||W));c.width=Math.round((p.PW||W)*sc);c.height=Math.round(p.H*sc);draw(c.getContext('2d'),p,pages.length,sc);c.toBlob(res,'image/png')})}
 const fname=i=>`rosie_${new Date().toISOString().slice(2,10).replace(/-/g,'')}${pages.length>1?'_'+(i+1):''}.png`;
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
