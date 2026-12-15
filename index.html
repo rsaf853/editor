@@ -98,6 +98,9 @@ button{cursor:pointer}
 
 .sec{margin-bottom:24px}
 .lab{font:700 11px var(--sans);letter-spacing:-.01em;text-transform:lowercase;color:var(--fg);padding-bottom:5px;border-bottom:2px solid var(--fg);margin-bottom:10px}
+.lab{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none}
+.sec.fold>*:not(.lab){display:none!important}
+.sec.fold>.lab{opacity:.35}
 .f{margin-bottom:9px}
 .f>label:not(.btn),.lb{display:flex;justify-content:space-between;font:600 11px var(--sans);letter-spacing:-.01em;color:var(--mut);margin-bottom:3px}
 .f>label output{color:var(--fg);font-variant-numeric:tabular-nums}
@@ -1375,5 +1378,18 @@ document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.pre
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}
 
 sync();render();loadFonts();hSnap(true);
+/* 섹션 헤더를 누르면 접혀요 (접힌 상태는 기억해요) */
+{const CK='rosie_compact_collapsed';let cs={};
+ try{cs=JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(e){}
+ document.querySelectorAll('.sec>.lab').forEach(l=>{
+  const sec=l.parentElement,key=l.textContent.trim().toLowerCase();
+  l.tabIndex=0;l.setAttribute('role','button');
+  const set=c=>{sec.classList.toggle('fold',c);l.setAttribute('aria-expanded',String(!c))};
+  const tog=()=>{const c=!sec.classList.contains('fold');set(c);cs[key]=c;try{localStorage.setItem(CK,JSON.stringify(cs))}catch(e){}};
+  set(!!cs[key]);
+  l.addEventListener('click',tog);
+  l.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}});
+ });
+}
 </script>
 </body></html>
