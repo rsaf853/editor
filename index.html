@@ -255,7 +255,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
   <div class="bar">
    <div class="pg"><button id="prev" aria-label="이전 페이지"><svg viewBox="0 0 8 12" width="6" height="9" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6.5 1 1.5 6l5 5"/></svg></button><span id="pgi">1/1</span><button id="next" aria-label="다음 페이지"><svg viewBox="0 0 8 12" width="6" height="9" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1.5 1l5 5-5 5"/></svg></button></div>
    <div class="zc" id="zc"><button id="zo" aria-label="축소" title="축소">−</button><button id="zv" title="클릭하면 100% (Ctrl+휠로도 확대·축소)">100%</button><button id="zi" aria-label="확대" title="확대">+</button></div>
-   <button id="copy">COPY</button><button id="save" class="pri">SAVE</button><button id="saveAll">ALL</button>
+   <button id="copy">COPY</button><button id="post" class="pri" hidden>POST</button><button id="save" class="pri">SAVE</button><button id="saveAll">ALL</button>
   </div>
  </section>
 
@@ -1342,6 +1342,15 @@ $('#copy').addEventListener('click',async()=>{
 });
 $('#save').addEventListener('click',async()=>{if(IS_MOBILE){showImgs(page);return}dl(await pageBlob(page),fname(page));toast('SAVED')});
 $('#saveAll').addEventListener('click',async()=>{if(IS_MOBILE){showImgs(0);return}for(let i=0;i<pages.length;i++){dl(await pageBlob(i),fname(i));await new Promise(r=>setTimeout(r,350))}toast(`SAVED ${pages.length} PAGES`)});
+
+/* ---- 갤러리 연동: iframe 안에서 열리면 POST 버튼이 보이고, 이미지를 부모(갤러리)로 보냄 ---- */
+if(window.parent!==window){$('#post').hidden=false;$('#save').hidden=true;$('#saveAll').hidden=true;
+ $('#post').addEventListener('click',async()=>{const b=$('#post');b.disabled=true;b.textContent='...';
+  const files=[];for(let i=0;i<pages.length;i++)files.push(await pageBlob(i));
+  parent.postMessage({type:'post',title:($('#title')&&$('#title').value)||'',files},'*')});
+ addEventListener('message',e=>{if(e.data&&e.data.type==='post-done'){const b=$('#post');b.disabled=false;b.textContent='POST'}});
+ $('#post').insertAdjacentHTML('afterend','');
+}
 $('#prev').addEventListener('click',()=>{if(page>0){page--;render()}});
 $('#next').addEventListener('click',()=>{if(page<pages.length-1){page++;render()}});
 let tT=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),1800)}
