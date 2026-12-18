@@ -432,7 +432,7 @@ const FONTS={
  joseongulim:{n:'조선굴림체',css:"'JoseonGulim',"+SERIF_FB,fakeBold:1},
  paperlogy:{n:'페이퍼로지',css:"'Paperlogy',"+SANS_FB,semi:1},
  kbodia:{n:'KBO 다이아고딕',css:"'KboDiaGothic',"+SANS_FB,semi:1,maxW:500},
- isamanru:{n:'이사만루',css:"'GongGothic',"+SANS_FB,semi:1,maxW:500},
+ isamanru:{n:'이사만루',css:"'GongGothic',"+SANS_FB,semi:1,maxW:500,nameBold:1},
  nexonlv2:{n:'넥슨 Lv.2 고딕',css:"'NexonLv2Gothic',"+SANS_FB,fakeBold:1},
  nexonkart:{n:'넥슨 카트라이더',css:"'NexonCartGothic',"+SANS_FB},
  malang:{n:'한컴 말랑말랑',css:"'HancomMalangmalang',"+SANS_FB},
@@ -592,7 +592,8 @@ function parse(text){
 const mc=document.createElement('canvas').getContext('2d');
 const wCache=new Map();
 /* 800 같은 굵기는 그 굵기 글꼴이 있는 프리텐다드만, 나머지는 700으로 (브라우저가 800은 합성해 주지 않음) */
-const fontOf=(bold,size)=>{let w=typeof bold==='number'&&bold>1?bold:bold?700:400;if(w>700&&S.font!=='pretendard')w=700;const mw=FONTS[S.font].maxW;if(mw&&w>mw)w=mw;return `${w} ${size}px ${FONTS[S.font].css}`};
+const NB=()=>!!FONTS[S.font].nameBold; /* 대사 이름은 maxW 제한 없이 */
+const fontOf=(bold,size,nm)=>{let w=typeof bold==='number'&&bold>1?bold:bold?700:400;if(w>700&&S.font!=='pretendard')w=700;const mw=FONTS[S.font].maxW;if(mw&&w>mw&&!(nm&&FONTS[S.font].nameBold))w=mw;return `${w} ${size}px ${FONTS[S.font].css}`};
 function cw(ch,font){const k=font+'\u0000'+ch;let w=wCache.get(k);if(w==null){mc.font=font;w=mc.measureText(ch).width;wCache.set(k,w)}return w}
 /* 글자쌍 간격(커닝): 두 글자를 붙여 잰 폭 - 각각 잰 폭. 한 글자씩 그려도 영문 대문자 뒤가 벌어지지 않게 */
 const kCache=new Map();
@@ -680,7 +681,7 @@ function build0(){
  const mi=(S.spread===2&&!SECRET&&!sideEx())?Math.round(mx*5.5/9):mx; /* 안쪽(가운데) 여백 */
  const cwid=Math.max(80,W-mx-mi),cx=mx,PW=W+sideEx(),off=sideOff();
  // 대사 이름 칸 폭: 문서 전체에서 가장 긴 이름 기준
- let nameW=0;blocks.forEach(b=>{if(b.k==='dlg'){const sn=size*(SECRET_R?.85:SECRET_F?.75:.78),w=SECRET?[...secNameTxt(b.name)].reduce((a,c)=>a+cw(c,fontOf(700,sn))+(SECRET_K?-.045:NAME_LS)*sn,0):nameAdvs(b.name,fontOf(1,nameSize()),nameSize()).reduce((a,c)=>a+c,0)-NAME_LS*nameSize();nameW=Math.max(nameW,w)}});
+ let nameW=0;blocks.forEach(b=>{if(b.k==='dlg'){const sn=size*(SECRET_R?.85:SECRET_F?.75:.78),w=SECRET?[...secNameTxt(b.name)].reduce((a,c)=>a+cw(c,fontOf(700,sn,1))+(SECRET_K?-.045:NAME_LS)*sn,0):nameAdvs(b.name,fontOf(1,nameSize(),1),nameSize()).reduce((a,c)=>a+c,0)-NAME_LS*nameSize();nameW=Math.max(nameW,w)}});
  let nameCol;
  if(SECRET){/* E 처럼: 이름 칸 3.2em, 이름은 칸 오른쪽에 붙고 그 옆에 연한 세로선, 글은 그 뒤 .9em */
   const fn=size*(SECRET_R?.85:SECRET_F?.75:.78),r0=SECRET_F?size*3.2:size*3.2-1.3*fn,fx=nameW?Math.max(0,Math.ceil(nameW)+2-r0):0;
@@ -917,10 +918,10 @@ function draw0(ctx,p,total,scale){
    if(!it.qJoin)ctx.fillRect(ox,y-QP-1.5,p.cwid,1.5);
    if(!(nx&&nx.k==='line'&&nx.quote&&nx.qJoin))ctx.fillRect(ox,y+it.h+QP,p.cwid,1.5)}
   else if(!SECRET_R){ctx.fillStyle=S.cAccent;const top=it.qJoin?y-it.gapUsed:y;ctx.fillRect(ox,top,SECRET_F?2.5:2,y+it.h-top)}}
-  if(it.name&&SECRET){const ns=S.size*(SECRET_R?.85:SECRET_F?.75:.78),f=fontOf(700,ns),dh=SECRET_F?it.h:ns*1.6,nb=SECRET_K?base:y+dh/2+ns*.36,nm=[...secNameTxt(it.name)],sp=(SECRET_K?-.045:NAME_LS)*ns,a=nm.map(c=>cw(c,f)+sp);
+  if(it.name&&SECRET){const ns=S.size*(SECRET_R?.85:SECRET_F?.75:.78),f=fontOf(700,ns,1),dh=SECRET_F?it.h:ns*1.6,nb=SECRET_K?base:y+dh/2+ns*.36,nm=[...secNameTxt(it.name)],sp=(SECRET_K?-.045:NAME_LS)*ns,a=nm.map(c=>cw(c,f)+sp);
    ctx.font=f;ctx.fillStyle=SECRET_R?(isDark(S.bg)?'#ffffff':'#000000'):S.cAccent;let nx=ox;nm.forEach((ch,i)=>{fillG(ctx,ch,nx,nb,f,ns);nx+=a[i]});
    if(SECRET_K){ctx.fillStyle=mixHex(S.bg,S.cSub,.41);const dl=S.size*1.25;ctx.fillRect(ox+F_ND-1.5,y+(it.h-dl)/2,1.5,dl)}}
-  else if(it.name){const ns=nameSize(),nb=y+it.h/2+ns*.36;/* 줄 가운데 기준은 그대로 */ctx.font=fontOf(1,ns);ctx.fillStyle=S.cAccent;const a=nameAdvs(it.name,ctx.font,ns);let nx=ox;[...it.name].forEach((ch,i)=>{fillG(ctx,ch,nx,nb,ctx.font,ns);nx+=a[i]})}
+  else if(it.name){const ns=nameSize(),nb=y+it.h/2+ns*.36;/* 줄 가운데 기준은 그대로 */ctx.font=fontOf(1,ns,1);ctx.fillStyle=S.cAccent;const a=nameAdvs(it.name,ctx.font,ns);let nx=ox;[...it.name].forEach((ch,i)=>{fillG(ctx,ch,nx,nb,ctx.font,ns);nx+=a[i]})}
   if(it.mark){ctx.font=fontOf(0,S.size);ctx.fillStyle=S.cText;ctx.fillText(it.mark,ox,base)}
   const avail=it.w-(it.indent||0);
   let x=ox+it.x+(it.indent||0),extra=0,spaces=0;
