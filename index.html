@@ -28,10 +28,10 @@
 @font-face{font-family:'Paperlogy';font-weight:600;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2') format('woff2')}
 @font-face{font-family:'Paperlogy';font-weight:700;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-7Bold.woff2') format('woff2')}
 @font-face{font-family:'KboDiaGothic';font-weight:400;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/KBO-Dia-Gothic_light.woff') format('woff')}
-@font-face{font-family:'KboDiaGothic';font-weight:600;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/KBO-Dia-Gothic_medium.woff') format('woff')}
+@font-face{font-family:'KboDiaGothic';font-weight:500;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/KBO-Dia-Gothic_medium.woff') format('woff')}
 @font-face{font-family:'KboDiaGothic';font-weight:700;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/KBO-Dia-Gothic_bold.woff') format('woff')}
 @font-face{font-family:'GongGothic';font-weight:400;font-display:swap;src:url('https://cdn.jsdelivr.net/npm/@noonnu/gonggothiclight@0.0.1/GongGothicLight.woff') format('woff')}
-@font-face{font-family:'GongGothic';font-weight:600;font-display:swap;src:url('https://cdn.jsdelivr.net/npm/@noonnu/gonggothicmedium@0.0.1/GongGothicMedium.woff') format('woff')}
+@font-face{font-family:'GongGothic';font-weight:500;font-display:swap;src:url('https://cdn.jsdelivr.net/npm/@noonnu/gonggothicmedium@0.0.1/GongGothicMedium.woff') format('woff')}
 @font-face{font-family:'GongGothic';font-weight:700;font-display:swap;src:url('https://cdn.jsdelivr.net/npm/@noonnu/gonggothicbold@0.0.1/GongGothicBold.woff') format('woff')}
 @font-face{font-family:'NexonLv2Gothic';font-weight:400;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/NEXON%20Lv2%20Gothic.woff') format('woff')}
 @font-face{font-family:'NexonCartGothic';font-weight:500;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2312-1@1.1/KartriderMedium.woff2') format('woff2')}
@@ -431,8 +431,8 @@ const FONTS={
  yeolrin:{n:'열린명조',css:"'Yeolrin Myeongjo',"+SERIF_FB},
  joseongulim:{n:'조선굴림체',css:"'JoseonGulim',"+SERIF_FB,fakeBold:1},
  paperlogy:{n:'페이퍼로지',css:"'Paperlogy',"+SANS_FB,semi:1},
- kbodia:{n:'KBO 다이아고딕',css:"'KboDiaGothic',"+SANS_FB,semi:1},
- isamanru:{n:'이사만루',css:"'GongGothic',"+SANS_FB,semi:1},
+ kbodia:{n:'KBO 다이아고딕',css:"'KboDiaGothic',"+SANS_FB,semi:1,maxW:500},
+ isamanru:{n:'이사만루',css:"'GongGothic',"+SANS_FB,semi:1,maxW:500},
  nexonlv2:{n:'넥슨 Lv.2 고딕',css:"'NexonLv2Gothic',"+SANS_FB,fakeBold:1},
  nexonkart:{n:'넥슨 카트라이더',css:"'NexonCartGothic',"+SANS_FB},
  malang:{n:'한컴 말랑말랑',css:"'HancomMalangmalang',"+SANS_FB},
@@ -592,7 +592,7 @@ function parse(text){
 const mc=document.createElement('canvas').getContext('2d');
 const wCache=new Map();
 /* 800 같은 굵기는 그 굵기 글꼴이 있는 프리텐다드만, 나머지는 700으로 (브라우저가 800은 합성해 주지 않음) */
-const fontOf=(bold,size)=>{let w=typeof bold==='number'&&bold>1?bold:bold?700:400;if(w>700&&S.font!=='pretendard')w=700;return `${w} ${size}px ${FONTS[S.font].css}`};
+const fontOf=(bold,size)=>{let w=typeof bold==='number'&&bold>1?bold:bold?700:400;if(w>700&&S.font!=='pretendard')w=700;const mw=FONTS[S.font].maxW;if(mw&&w>mw)w=mw;return `${w} ${size}px ${FONTS[S.font].css}`};
 function cw(ch,font){const k=font+'\u0000'+ch;let w=wCache.get(k);if(w==null){mc.font=font;w=mc.measureText(ch).width;wCache.set(k,w)}return w}
 /* 글자쌍 간격(커닝): 두 글자를 붙여 잰 폭 - 각각 잰 폭. 한 글자씩 그려도 영문 대문자 뒤가 벌어지지 않게 */
 const kCache=new Map();
@@ -970,7 +970,7 @@ function draw0(ctx,p,total,scale){
  if(SECRET||p.noFoot)return;
  const f=fontOf(0,footSize()),soft=S.fCol?hexA(S.fCol,.7):hexA(S.cText,.45),nameCol=S.fCol||hexA(S.cText,.8);ctx.font=f;
  /* 이름은 볼드: 프리텐다드는 600, 나머지는 700 */
- const fB=`${S.font==='pretendard'?650:700} ${footSize()}px ${FONTS[S.font].css}`;
+ const fB=`${FONTS[S.font].maxW||(S.font==='pretendard'?650:700)} ${footSize()}px ${FONTS[S.font].css}`;
  const wOf=str=>str?advs(str,f).reduce((a,c)=>a+c,0)-ls:0;
  const put=(str,x,y,col,ff=f)=>{if(!str)return;ctx.font=ff;ctx.fillStyle=col;const a=advs(str,ff);[...str].forEach((ch,i)=>{ctx.fillText(ch,x,y);x+=a[i]});ctx.font=f};
  // 좌우는 본문 글 영역 끝에 맞춤
