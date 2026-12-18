@@ -547,6 +547,16 @@ function isParen(gs){
  if(t.length<3||!/^[(（]/.test(t)||!/[)）]$/.test(t))return false;
  let d=0;for(let i=0;i<t.length;i++){if(/[(（]/.test(t[i]))d++;else if(/[)）]/.test(t[i])){d--;if(d===0&&i<t.length-1)return false}}
  return d===0}
+/* (번역) 줄을 자동으로 작은 글씨로 바꿀 때 바깥 괄호 한 쌍은 지움 */
+function stripParen(gs){
+ const g=gs.slice(),ws=c=>!c.ch||/^\s$/.test(c.ch);
+ let a=0;while(a<g.length&&ws(g[a]))a++;
+ let b=g.length-1;while(b>=0&&ws(g[b]))b--;
+ if(a>=b||!/[(（]/.test(g[a].ch)||!/[)）]/.test(g[b].ch))return gs;
+ g.splice(b,1);g.splice(a,1);
+ while(g.length&&ws(g[0]))g.shift();
+ while(g.length&&ws(g[g.length-1]))g.pop();
+ return g.length?g:gs}
 function parse(text){
  const out=[];
  for(let raw of prep(text).replace(/\r\n?/g,'\n').replace(/ /g,' ').split('\n')){
@@ -568,7 +578,7 @@ function parse(text){
   if(out[i].k!=='dlg')continue;
   const sc=scriptOf(out[i].g);let j=i+1;
   while(j<out.length&&(out[j].k==='sub'||(out[j].k==='p'&&!out[j].hl&&(isParen(out[j].g)||(AUTO_SUB_PLAIN&&sc&&scriptOf(out[j].g)&&scriptOf(out[j].g)!==sc))))){
-   if(out[j].k==='p')out[j]={k:'sub',g:out[j].g.map(c=>({...c,sub:1}))};
+   if(out[j].k==='p'){const pr=isParen(out[j].g);out[j]={k:'sub',g:(pr?stripParen(out[j].g):out[j].g).map(c=>({...c,sub:1}))}};
    j++;
   }
  }
