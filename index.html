@@ -433,8 +433,8 @@ const FONTS={
  yeolrin:{n:'열린명조',css:"'Yeolrin Myeongjo',"+SERIF_FB},
  joseongulim:{n:'조선굴림체',css:"'JoseonGulim',"+SERIF_FB,fakeBold:1},
  paperlogy:{n:'페이퍼로지',css:"'Paperlogy',"+SANS_FB,semi:1},
- kbodia:{n:'KBO 다이아고딕',css:"'KboDiaGothic',"+SANS_FB,semi:1,maxW:500},
  isamanru:{n:'이사만루',css:"'GongGothic',"+SANS_FB,semi:1,maxW:500,nameBold:1},
+ kbodia:{n:'KBO 다이아고딕',css:"'KboDiaGothic',"+SANS_FB,semi:1,maxW:500},
  nexonlv2:{n:'넥슨 Lv.2 고딕',css:"'NexonLv2Gothic',"+SANS_FB},
  nexonkart:{n:'넥슨 카트라이더',css:"'NexonCartGothic',"+SANS_FB},
  malang:{n:'한컴 말랑말랑',css:"'HancomMalangmalang',"+SANS_FB},
@@ -923,7 +923,7 @@ function draw0(ctx,p,total,scale){
   if(it.name&&SECRET){const ns=S.size*(SECRET_R?.85:SECRET_F?.75:.78),f=fontOf(700,ns,1),dh=SECRET_F?it.h:ns*1.6,nb=SECRET_K?base:y+dh/2+ns*.36,nm=[...secNameTxt(it.name)],sp=(SECRET_K?-.045:NAME_LS)*ns,a=nm.map(c=>cw(c,f)+sp);
    ctx.font=f;ctx.fillStyle=SECRET_R?(isDark(S.bg)?'#ffffff':'#000000'):S.cAccent;let nx=ox;nm.forEach((ch,i)=>{fillG(ctx,ch,nx,nb,f,ns,0,1);nx+=a[i]});
    if(SECRET_K){ctx.fillStyle=mixHex(S.bg,S.cSub,.41);const dl=S.size*1.25;ctx.fillRect(ox+F_ND-1.5,y+(it.h-dl)/2,1.5,dl)}}
-  else if(it.name){const ns=nameSize(),nb=y+it.h/2+ns*.36;/* 줄 가운데 기준은 그대로 */ctx.font=fontOf(1,ns,1);ctx.fillStyle=S.cAccent;const a=nameAdvs(it.name,ctx.font,ns);let nx=ox;[...it.name].forEach((ch,i)=>{fillG(ctx,ch,nx,nb,ctx.font,ns,0,1);nx+=a[i]})}
+  else if(it.name){const ns=nameSize(),nb=y+it.h/2+ns*.36;/* 줄 가운데 기준은 그대로 */const nf=fontOf(1,ns,1);ctx.font=nf;ctx.fillStyle=S.cAccent;const a=nameAdvs(it.name,nf,ns);let nx=ox;[...it.name].forEach((ch,i)=>{fillG(ctx,ch,nx,nb,nf,ns,0,1);nx+=a[i]})}
   if(it.mark){ctx.font=fontOf(0,S.size);ctx.fillStyle=S.cText;ctx.fillText(it.mark,ox,base)}
   const avail=it.w-(it.indent||0);
   let x=ox+it.x+(it.indent||0),extra=0,spaces=0;
