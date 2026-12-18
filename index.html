@@ -291,7 +291,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
     <button id="undo" title="되돌리기 (Ctrl+Z)" disabled><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3.5 2.5 6 5 8.5"/><path d="M2.8 6H9a3 3 0 0 1 0 6H7"/></svg></button>
     <button id="redo" title="다시 하기 (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3.5 11.5 6 9 8.5"/><path d="M11.2 6H5a3 3 0 0 0 0 6h2"/></svg></button>
    </div>
-   <textarea id="text" spellcheck="false" placeholder="- 이름|대사 번역/(번역) 복붙시 자동 <sub> 변환!&#10;- 2페이지 뷰 추가&#10;- 폰트 3종 (조선고딕, 이사만루, KBO)"></textarea>
+   <textarea id="text" spellcheck="false" placeholder="- 이름|대사 ⮑ 번역/(번역) 복붙시 자동 <sub> 변환!&#10;- 2페이지 뷰 추가&#10;- 폰트 3종 (조선고딕, 이사만루, KBO)"></textarea>
    <div class="rh" id="rh" title="드래그해서 높이 조절"><i></i></div>
    </div>
    <p class="hint">
@@ -599,7 +599,15 @@ function kernAll(gs){for(let i=0;i<gs.length;i++){const g=gs[i],n=gs[i+1];g.w=cw
 /* 문자열을 글자별 x 위치로 (이름·출처용) */
 function advs(str,font){const cs=[...str];return cs.map((ch,i)=>cw(ch,font)+kern(ch,cs[i+1],font)+S.ls)}
 function nameAdvs(str,font,ns){const cs=[...str];return cs.map((ch,i)=>cw(ch,font)+kern(ch,cs[i+1],font)+NAME_LS*ns)}
-function glyphs(g,size,forceBold){
+/* 형광펜 안쪽 여백: 칠한 구간 맨앞·맨뒤 글자에 폭을 더해 글자가 안쪽으로 들어가게 함 (숨은 디자인은 제외) */
+const HI_PAD=3.5;
+function hiPad(gs){if(SECRET)return gs;
+ for(let i=0;i<gs.length;i++){const g=gs[i];if(!g.h)continue;
+  if(!(gs[i-1]&&gs[i-1].h)){g.lp=HI_PAD;g.w+=HI_PAD}
+  if(!(gs[i+1]&&gs[i+1].h))g.w+=HI_PAD}
+ return gs}
+function glyphs(g,size,forceBold){return hiPad(glyphs0(g,size,forceBold))}
+function glyphs0(g,size,forceBold){
  /* 대사 본문의 따옴표 기호는 자동으로 뺌 */
  return kernAll(g.filter(c=>!(c.qm&&c.inDlg)).map(c=>{const H=c.head?HEAD[c.head]:null,sz=c.fn?size*FN_SCALE:c.sub?size*SUB_SCALE:H?size*H.s:size,font=fontOf(c.fn?(FONTS[S.font].semi?600:1):H?(c.b?Math.max(700,H.w):H.w):(c.b||forceBold?1:(S.qBold&&c.q)?(FONTS[S.font].semi?600:1):0)||(SECRET_R&&c.h?500:0),sz);return{...c,sz,font,med:!!(SECRET_R&&c.h&&!H&&!c.b&&!forceBold&&!(S.qBold&&c.q)&&S.font!=='pretendard')}}));
 }
@@ -926,7 +934,7 @@ function draw0(ctx,p,total,scale){
   /* 불투명 형광펜 글자: 밝은 배경이면 대사색, 어두운 배경이면 배경색(반전 느낌) */
   const hiTextCol=SECRET_R?S.bg:SECRET||!isDark(S.bg)?S.cAccent:S.bg;
   for(let i=0;i<l.gs.length;i++){if(!l.gs[i].h)continue;let j=i;while(j+1<l.gs.length&&l.gs[j+1].h)j++;
-   const sz=it.sz,pd=SECRET_F?sz*.2:SECRET_K?sz*.15:1,a=Math.max(ox,pos[i]-pd),b=Math.min(ox+p.cwid,pos[j]+l.gs[j].w+pd);if(SECRET_R){ctx.fillStyle=S.cAccent;ctx.fillRect(a,base-sz*.95,b-a,sz*1.2)}else if(SECRET_K)ctx.fillRect(a,base-sz*.95,b-a,sz*1.25);else if(SECRET_F){ctx.save();ctx.strokeStyle=S.cAccent;ctx.lineWidth=1.1;ctx.strokeRect(a,base-sz*.92,b-a,sz*1.2);ctx.restore()}else ctx.fillRect(a,base-sz*.9,b-a,sz*1.18);i=j}
+   const sz=it.sz,pd=SECRET_F?sz*.2:SECRET_K?sz*.15:0,a=SECRET?Math.max(ox,pos[i]-pd):pos[i],b=SECRET?Math.min(ox+p.cwid,pos[j]+l.gs[j].w+pd):pos[j]+l.gs[j].w;if(SECRET_R){ctx.fillStyle=S.cAccent;ctx.fillRect(a,base-sz*.95,b-a,sz*1.2)}else if(SECRET_K)ctx.fillRect(a,base-sz*.95,b-a,sz*1.25);else if(SECRET_F){ctx.save();ctx.strokeStyle=S.cAccent;ctx.lineWidth=1.1;ctx.strokeRect(a,base-sz*.92,b-a,sz*1.2);ctx.restore()}else ctx.fillRect(a,base-sz*.96,b-a,sz*1.24);i=j}
   /* 가림 %%: 글자는 아예 안 그리고, 글자 크기만 한 높이의 막대로 이어서 칠함 */
   ctx.fillStyle=S.cText;
   for(let i=0;i<l.gs.length;i++){if(!l.gs[i].rd)continue;let j=i;while(j+1<l.gs.length&&l.gs[j+1].rd)j++;
@@ -948,7 +956,7 @@ function draw0(ctx,p,total,scale){
    if(g.ch===' '){deco();return}
    ctx.font=g.font;ctx.fillStyle=lineCol;
    /* 기울임: 한글 폰트엔 이탤릭이 없어서 글자를 살짝 기울여 그림 */
-   if(g.it){ctx.save();ctx.translate(pos[i],base);ctx.transform(1,0,-.2,1,0,0);fillG(ctx,g.ch,0,0,g.font,g.sz,g.med);ctx.restore()}else fillG(ctx,g.ch,pos[i],g.fn?base-it.sz*.36:base,g.font,g.sz,g.med);
+   if(g.it){ctx.save();ctx.translate(pos[i]+(g.lp||0),base);ctx.transform(1,0,-.2,1,0,0);fillG(ctx,g.ch,0,0,g.font,g.sz,g.med);ctx.restore()}else fillG(ctx,g.ch,pos[i]+(g.lp||0),g.fn?base-it.sz*.36:base,g.font,g.sz,g.med);
    deco();
   });
   /* K: 큰 제목(#) 뒤로 연한 줄 */
