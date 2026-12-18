@@ -337,7 +337,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
   <!-- 03 CANVAS -->
   <div class="sec a" style="--i:3">
    <div class="lab">CANVAS</div>
-   <div class="f"><label>비율</label><div class="seg" id="ratio"><button data-v="1:1">1:1</button><button data-v="4:5">4:5</button><button data-v="3:4">3:4</button><button data-v="auto">자동</button></div></div>
+   <div class="f"><label>비율</label><div class="seg" id="ratio"><button data-v="1:1">1:1</button><button data-v="4:5">4:5</button><button data-v="3:4">3:4</button><button data-v="A4">A4</button><button data-v="auto">자동</button></div></div>
    <div class="r2" style="grid-template-columns:2fr 3fr">
     <div class="f"><label for="hIn">세로</label><div class="num" id="hN"><button type="button" data-d="-10" aria-label="세로 줄이기">−</button><input type="text" id="hIn" inputmode="numeric" autocomplete="off"><button type="button" data-d="10" aria-label="세로 늘리기">+</button></div></div>
     <div class="f"><label>내용 위치</label><div class="seg" id="vAlign"><button data-v="top"><svg viewBox="0 0 12 14" width="12" height="14" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="12" height="1.2" opacity=".4"/><rect x="0" y="12.8" width="12" height="1.2" opacity=".4"/><rect x="2" y="3" width="8" height="1.5"/><rect x="2" y="6" width="8" height="1.5"/></svg><span style="margin-left:6px">위</span></button><button data-v="center"><svg viewBox="0 0 12 14" width="12" height="14" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="12" height="1.2" opacity=".4"/><rect x="0" y="12.8" width="12" height="1.2" opacity=".4"/><rect x="2" y="5" width="8" height="1.5"/><rect x="2" y="8" width="8" height="1.5"/></svg><span style="margin-left:6px">중앙</span></button></div></div>
@@ -423,7 +423,7 @@ const FONTS={
  a2z:{n:'A2Z',css:"'A2Z',"+SANS_FB,semi:1},
  mona12:{n:'Mona12',css:"'Mona12',"+SANS_FB}
 };
-const RATIO={'1:1':1,'4:5':1.25,'3:4':4/3};
+const RATIO={'1:1':1,'4:5':1.25,'3:4':4/3,'A4':297/210};
 const HMIN=300,HMAX=2400,H0=1000;
 const ratioOf=h=>Object.keys(RATIO).find(k=>Math.round(W*RATIO[k])===h)||'custom';
 /* 예전 저장값(방향·4:3·16:9)을 세로 높이로 바꿈 */
@@ -564,7 +564,7 @@ function wrap(gs,avail,first){
  for(const x of gs){if(x.ch===' '){if(wd.length)words.push(wd);words.push([x]);wd=[]}else wd.push(x)}
  if(wd.length)words.push(wd);
  const lim=()=>avail-(lines.length===0?first:0);
- const nl=()=>{while(cur.length&&cur[cur.length-1].ch===' '){cw_-=adv(cur.pop())}lines.push(cur);cur=[];cw_=0};
+ const sps=[];const nl=()=>{let sp=null;while(cur.length&&cur[cur.length-1].ch===' '){sp=cur.pop();cw_-=adv(sp)}sps.push(sp);lines.push(cur);cur=[];cw_=0};
  for(const w of words){
   if(w[0].ch===' '){if(cur.length){cur.push(w[0]);cw_+=adv(w[0])}continue}
   const ww=w.reduce((s,x)=>s+adv(x),0);
@@ -573,7 +573,7 @@ function wrap(gs,avail,first){
   for(const x of w){if(cur.length&&cw_+adv(x)-ls>lim())nl();cur.push(x);cw_+=adv(x)}
  }
  if(cur.length||!lines.length)nl();
- return lines.map((l,i)=>({gs:l,w:l.reduce((s,x)=>s+adv(x),0)-(l.length?ls:0),first:i===0,last:i===lines.length-1}));
+ return lines.map((l,i)=>({gs:l,w:l.reduce((s,x)=>s+adv(x),0)-(l.length?ls:0),first:i===0,last:i===lines.length-1,sp:sps[i]||null}));
 }
 
 /* ========== 단어 밑 코멘트 ==========
@@ -697,6 +697,33 @@ function build0(){
   const topFor=p=>band&&S.imPos==='top'&&p===0?(S.imBleed?S.imSize+IMG_GAP+Math.min(my,30):my+bandH):myT(p);
   const botFor=p=>band&&S.imPos==='bottom'&&p===0?(S.imBleed?S.imSize+IMG_GAP+Math.min(my,30):bottomPad+bandH):bPad(p);
   const out=[];let cur={items:[],y:0,fns:[],fnH:0},pi=0;
+  /* 문장 끝에서 쪽 나누기: 문단 중간에서 끊길 때, 쪽 끝에서 SENT_BACK줄 안쪽에 문장 끝(. ! ? … 뒤 따옴표·괄호 포함)이 있으면 거기서 자르고
+     나머지는 다음 쪽 맨 위에서 새 문장으로 시작 (찾지 못하면 아래 기존 규칙대로) */
+  const SENT_BACK=4,isTerm=c=>/[.!?…。！？]/.test(c),isCloser=c=>/["'”’」』）)\]〕》〉*~]/.test(c);
+  const sentEnds=gs=>{const r=[];for(let i=0;i<gs.length;i++){const c=gs[i];if(c.fn||!isTerm(c.ch))continue;let e=i;while(e+1<gs.length&&(gs[e+1].fn||isCloser(gs[e+1].ch)))e++;if(e+1===gs.length||gs[e+1].ch===' ')r.push(e);i=e}return r};
+  const sentBreak=(it,ii)=>{
+   if(it.blk==null||it.hd||!it.l||!cur.items.length)return null;
+   const L=cur.items.length;let s0=L;
+   while(s0>0&&cur.items[s0-1].k==='line'&&cur.items[s0-1].blk===it.blk&&!cur.items[s0-1].hd)s0--;
+   if(s0===L)return null;
+   const startsHere=cur.items[s0].li===0,lo=Math.max(s0,L-1-SENT_BACK);
+   for(let m=L-1;m>=lo;m--){
+    if(startsHere&&m-s0+1<2)break; // 문단 첫 줄만 쪽 아래에 홀로 남지 않게
+    const row=cur.items[m],gs=row.l.gs;if(row.cm)continue;
+    const ends=sentEnds(gs);
+    for(let q=ends.length-1;q>=0;q--){
+     const e=ends[q],rem=gs.slice(e+1);while(rem.length&&rem[0].ch===' ')rem.shift();
+     const tail=rem.slice();let lastSp=row.l.sp||null;
+     for(let k=m+1;k<L;k++){const ln=cur.items[k].l;if(tail.length&&lastSp)tail.push(lastSp);tail.push(...ln.gs);lastSp=ln.sp||null}
+     let jj=ii;
+     while(jj<its.length&&its[jj].k==='line'&&its[jj].blk===it.blk&&!its[jj].hd){const ln=its[jj].l;if(tail.length&&lastSp)tail.push(lastSp);tail.push(...ln.gs);lastSp=ln.sp||null;jj++}
+     if(!tail.length||tail.some(g=>g.cm))continue;
+     const ls0=S.ls,kg=gs.slice(0,e+1),kw=kg.reduce((a,x)=>a+x.w+ls0,0)-ls0;
+     const keptRow={...row,l:{...row.l,gs:kg,w:kw,last:true,sp:null}};
+     const wl2=wrap(tail,it.w,0);
+     const nt=wl2.map((l,i)=>({...it,li:i,ln:wl2.length,l,gap:0,indent:0,qJoin:!!it.quote&&i>0,name:null,mark:null,cm:null,ex:0,keepNext:false}));
+     return{m,keptRow,cnt:jj-ii,tail:nt}}}
+   return null};
   const cap=fh=>auto?Infinity:H-topFor(pi)-botFor(pi)-afterH-(fh==null?cur.fnH:fh);
   const flush=()=>{out.push(cur);pi++;cur={items:[],y:0,fns:[],fnH:0}};
   const fnOf=it=>it.k==='line'&&it.l?[...new Set(it.l.gs.filter(x=>x.fn).map(x=>x.fnid))]:[];
@@ -705,11 +732,14 @@ function build0(){
    const pv=cur.items[cur.items.length-1],pex=pv?pv.ex||0:0;
    cur.items.push({...it,y:cur.y+g,qJoin:!!it.qJoin&&cur.items.length>0,gapUsed:g+pex});cur.y+=g+it.h+(it.ex||0);
    const nf=fnOf(it).filter(n=>!cur.fns.includes(n));if(nf.length){cur.fns=cur.fns.concat(nf);cur.fnH=fnH(cur.fns)}};
-  for(const it of items){
+  const its=items.slice();
+  for(let ii=0;ii<its.length;ii++){const it=its[ii];
    if(it.k==='page'){flush();continue}
    const g=cur.items.length?it.gap:0;
    const nf0=fnOf(it).filter(n=>!cur.fns.includes(n)),fh2=nf0.length?fnH(cur.fns.concat(nf0)):cur.fnH;
    if(cur.items.length&&cur.y+g+it.h+(it.ex||0)>cap(fh2)+0.5){
+    const sb=sentBreak(it,ii);
+    if(sb){cur.items.length=sb.m+1;cur.items[sb.m]=sb.keptRow;const z=sb.keptRow;cur.y=z.y+z.h+(z.ex||0);refn();flush();its.splice(ii,sb.cnt,...sb.tail);ii--;continue}
     /* 자연스럽게 끊기: 최대 한 줄만 다음 장으로 넘겨서
        - 문단 첫 줄 하나만 아래에 홀로 남지 않게
        - 문단 마지막 줄 하나만 다음 장 맨 위에 홀로 가지 않게
