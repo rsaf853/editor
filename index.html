@@ -603,7 +603,7 @@ function kernAll(gs){for(let i=0;i<gs.length;i++){const g=gs[i],n=gs[i+1];g.w=cw
 function advs(str,font){const cs=[...str];return cs.map((ch,i)=>cw(ch,font)+kern(ch,cs[i+1],font)+S.ls)}
 function nameAdvs(str,font,ns){const cs=[...str];return cs.map((ch,i)=>cw(ch,font)+kern(ch,cs[i+1],font)+NAME_LS*ns)}
 /* 형광펜 안쪽 여백: 칠한 구간 맨앞·맨뒤 글자에 폭을 더해 글자가 안쪽으로 들어가게 함 (숨은 디자인은 제외) */
-const HI_PAD=3.5;
+const HI_PAD=3;
 function hiPad(gs){if(SECRET)return gs;
  for(let i=0;i<gs.length;i++){const g=gs[i];if(!g.h)continue;
   if(!(gs[i-1]&&gs[i-1].h)){g.lp=HI_PAD;g.w+=HI_PAD}
