@@ -27,14 +27,16 @@
 @font-face{font-family:'Paperlogy';font-weight:400;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-4Regular.woff2') format('woff2')}
 @font-face{font-family:'Paperlogy';font-weight:600;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2') format('woff2')}
 @font-face{font-family:'Paperlogy';font-weight:700;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-7Bold.woff2') format('woff2')}
-@font-face{font-family:'ChosunGothic';font-weight:400;font-display:swap;src:url('https://cdn.jsdelivr.net/npm/@noonnu/chosunsg@0.0.1/ChosunSg.woff') format('woff')}
-@font-face{font-family:'ChosunGothic';font-weight:700;font-display:swap;src:url('https://cdn.jsdelivr.net/npm/@noonnu/chosunkg@0.0.1/ChosunKg.woff') format('woff')}
 @font-face{font-family:'KboDiaGothic';font-weight:400;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/KBO-Dia-Gothic_light.woff') format('woff')}
 @font-face{font-family:'KboDiaGothic';font-weight:600;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/KBO-Dia-Gothic_medium.woff') format('woff')}
 @font-face{font-family:'KboDiaGothic';font-weight:700;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/KBO-Dia-Gothic_bold.woff') format('woff')}
 @font-face{font-family:'GongGothic';font-weight:400;font-display:swap;src:url('https://cdn.jsdelivr.net/npm/@noonnu/gonggothiclight@0.0.1/GongGothicLight.woff') format('woff')}
 @font-face{font-family:'GongGothic';font-weight:600;font-display:swap;src:url('https://cdn.jsdelivr.net/npm/@noonnu/gonggothicmedium@0.0.1/GongGothicMedium.woff') format('woff')}
 @font-face{font-family:'GongGothic';font-weight:700;font-display:swap;src:url('https://cdn.jsdelivr.net/npm/@noonnu/gonggothicbold@0.0.1/GongGothicBold.woff') format('woff')}
+@font-face{font-family:'NexonLv2Gothic';font-weight:400;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/NEXON%20Lv2%20Gothic.woff') format('woff')}
+@font-face{font-family:'NexonCartGothic';font-weight:500;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2312-1@1.1/KartriderMedium.woff2') format('woff2')}
+@font-face{font-family:'NexonCartGothic';font-weight:700;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2312-1@1.1/KartriderBold.woff2') format('woff2')}
+@font-face{font-family:'NexonCartGothic';font-weight:800;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2312-1@1.1/KartriderExtraBold.woff2') format('woff2')}
 @font-face{font-family:'HancomMalangmalang';font-weight:400;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2406-1@1.0/HancomMalangMalang-Regular.woff2') format('woff2')}
 @font-face{font-family:'HancomMalangmalang';font-weight:700;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2406-1@1.0/HancomMalangMalang-Bold.woff2') format('woff2')}
 
@@ -291,12 +293,12 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
     <button id="undo" title="되돌리기 (Ctrl+Z)" disabled><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3.5 2.5 6 5 8.5"/><path d="M2.8 6H9a3 3 0 0 1 0 6H7"/></svg></button>
     <button id="redo" title="다시 하기 (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3.5 11.5 6 9 8.5"/><path d="M11.2 6H5a3 3 0 0 0 0 6h2"/></svg></button>
    </div>
-   <textarea id="text" spellcheck="false" placeholder="- 이름|대사 ⮑ 번역/(번역) 복붙시 자동 <sub> 변환!&#10;- 2페이지 뷰 기능 추가&#10;- 폰트 4종 (조선고딕, 이사만루, KBO, 말랑말랑)"></textarea>
+   <textarea id="text" spellcheck="false" placeholder="이름|대사 ⮑ 번역/(번역) 복붙시 자동 <sub> 변환!&#10;2페이지 뷰 기능 추가&#10;폰트 5종 (KBO·이사만루·넥슨 Lv.2·카트라이더·말랑말랑)"></textarea>
    <div class="rh" id="rh" title="드래그해서 높이 조절"><i></i></div>
    </div>
    <p class="hint">
     <code>이름｜대사</code> <code>이름: "대사"</code> 자동 정렬 · <code>&lt;sub&gt;</code> 자동 변환<br>
-    <code>#·##·###</code> 소제목 · <code>---</code> 구분선 · <code>===</code> 페이지 나눔<br>
+    <code>#·##·###</code> 소제목 · <code>&gt;</code> 인용 · <code>---</code> 구분선 · <code>===</code> 페이지 나눔<br>
     <code>[내용]^각주^</code> 번호 각주 · <code>[내용]{코멘트}</code> 문장/단어 코멘트
    </p>
   </div>
@@ -428,10 +430,11 @@ const FONTS={
  kopub:{n:'KoPub 바탕',css:"'KoPubWorld Batang',"+SERIF_FB},
  yeolrin:{n:'열린명조',css:"'Yeolrin Myeongjo',"+SERIF_FB},
  joseongulim:{n:'조선굴림체',css:"'JoseonGulim',"+SERIF_FB,fakeBold:1},
- joseongothic:{n:'조선고딕체',css:"'ChosunGothic',"+SANS_FB},
  paperlogy:{n:'페이퍼로지',css:"'Paperlogy',"+SANS_FB,semi:1},
  kbodia:{n:'KBO 다이아고딕',css:"'KboDiaGothic',"+SANS_FB,semi:1},
  isamanru:{n:'이사만루',css:"'GongGothic',"+SANS_FB,semi:1},
+ nexonlv2:{n:'넥슨 Lv.2 고딕',css:"'NexonLv2Gothic',"+SANS_FB,fakeBold:1},
+ nexonkart:{n:'넥슨 카트라이더',css:"'NexonCartGothic',"+SANS_FB},
  malang:{n:'한컴 말랑말랑',css:"'HancomMalangmalang',"+SANS_FB},
  mona12:{n:'Mona12',css:"'Mona12',"+SANS_FB}
 };
