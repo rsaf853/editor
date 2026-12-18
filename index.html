@@ -428,16 +428,16 @@ const FONTS={
  pretendard:{n:'프리텐다드',css:"'Pretendard JP Variable',"+SANS_FB,semi:1},
  presentation:{n:'프리젠테이션',css:"'Freesentation',"+SANS_FB,semi:1},
  dandigothic:{n:'부산단디 고딕',css:"'BusanDandiGothic',"+SANS_FB},
- dandimyeongjo:{n:'부산단디 명조',css:"'BusanDandiMyeongjo',"+SERIF_FB},
- kopub:{n:'KoPub 바탕',css:"'KoPubWorld Batang',"+SERIF_FB},
- yeolrin:{n:'열린명조',css:"'Yeolrin Myeongjo',"+SERIF_FB},
+ dandimyeongjo:{n:'부산단디 명조',css:"'BusanDandiMyeongjo',"+SERIF_FB,nameStroke:.01},
+ kopub:{n:'KoPub 바탕',css:"'KoPubWorld Batang',"+SERIF_FB,nameStroke:.01},
+ yeolrin:{n:'열린명조',css:"'Yeolrin Myeongjo',"+SERIF_FB,nameStroke:.01},
  joseongulim:{n:'조선굴림체',css:"'JoseonGulim',"+SERIF_FB,fakeBold:1},
  paperlogy:{n:'페이퍼로지',css:"'Paperlogy',"+SANS_FB,semi:1},
  isamanru:{n:'이사만루',css:"'GongGothic',"+SANS_FB,semi:1,maxW:500,nameBold:1},
  kbodia:{n:'KBO 다이아고딕',css:"'KboDiaGothic',"+SANS_FB,semi:1,maxW:500},
  nexonlv2:{n:'넥슨 Lv.2 고딕',css:"'NexonLv2Gothic',"+SANS_FB},
  nexonkart:{n:'넥슨 카트라이더',css:"'NexonCartGothic',"+SANS_FB},
- malang:{n:'한컴 말랑말랑',css:"'HancomMalangmalang',"+SANS_FB},
+ malang:{n:'한컴 말랑말랑',css:"'HancomMalangmalang',"+SANS_FB,nameStroke:.01},
  mona12:{n:'Mona12',css:"'Mona12',"+SANS_FB}
 };
 const RATIO={'1:1':1,'4:5':1.25,'3:4':4/3,'A4':297/210};
@@ -463,7 +463,7 @@ const NAME_LS=-.04;
 const BLANK_RATIO=.35;
 const mixHex=(a,b,t)=>{const p=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]},A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 /* 굵은 글꼴이 없는 폰트는 글자 크기에 맞춰 테두리를 덧그려 굵게 */
-function fillG(ctx,ch,x,y,font,sz,med,nm){ctx.fillText(ch,x,y);const w=parseInt(font,10)||400;let lw=0;if(FONTS[S.font].fakeBold&&w>=600)lw=nm?S.size*.04:sz*(w>=700?.03:.018);else if(med)lw=sz*.025; /* med: 중간 굵기(500)가 없는 폰트는 테두리를 살짝 덧그려 한 단계 굵게 */if(!lw)return;ctx.save();ctx.strokeStyle=ctx.fillStyle;ctx.lineJoin='round';ctx.lineWidth=lw;ctx.strokeText(ch,x,y);ctx.restore()}
+function fillG(ctx,ch,x,y,font,sz,med,nm){ctx.fillText(ch,x,y);const w=parseInt(font,10)||400;let lw=0;if(FONTS[S.font].fakeBold&&w>=600)lw=nm?S.size*.04:sz*(w>=700?.03:.018);else if(nm&&FONTS[S.font].nameStroke)lw=S.size*FONTS[S.font].nameStroke;else if(med)lw=sz*.025; /* med: 중간 굵기(500)가 없는 폰트는 테두리를 살짝 덧그려 한 단계 굵게 */if(!lw)return;ctx.save();ctx.strokeStyle=ctx.fillStyle;ctx.lineJoin='round';ctx.lineWidth=lw;ctx.strokeText(ch,x,y);ctx.restore()}
 const isDark=h=>{const n=parseInt(String(h).slice(1),16);return((n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114)<128};
 /* 제목 단계: 본문 크기 대비 비율 · 굵기 (본문 20 기준 26 / 22 / 20 / 17) */
 let TITLE_SCALE=1.3,TITLE_W=800,HEAD={1:{s:1.1,w:700},2:{s:1,w:600},3:{s:.85,w:500}};
