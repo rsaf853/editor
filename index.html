@@ -463,7 +463,7 @@ const NAME_LS=-.04;
 const BLANK_RATIO=.35;
 const mixHex=(a,b,t)=>{const p=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]},A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 /* 굵은 글꼴이 없는 폰트는 글자 크기에 맞춰 테두리를 덧그려 굵게 */
-function fillG(ctx,ch,x,y,font,sz,med,nm){ctx.fillText(ch,x,y);const w=parseInt(font,10)||400;let lw=0;if(FONTS[S.font].fakeBold&&w>=600)lw=sz*(nm?.035:w>=700?.027:.018);else if(med)lw=sz*.025; /* med: 중간 굵기(500)가 없는 폰트는 테두리를 살짝 덧그려 한 단계 굵게 */if(!lw)return;ctx.save();ctx.strokeStyle=ctx.fillStyle;ctx.lineJoin='round';ctx.lineWidth=lw;ctx.strokeText(ch,x,y);ctx.restore()}
+function fillG(ctx,ch,x,y,font,sz,med,nm){ctx.fillText(ch,x,y);const w=parseInt(font,10)||400;let lw=0;if(FONTS[S.font].fakeBold&&w>=600)lw=nm?S.size*.04:sz*(w>=700?.03:.018);else if(med)lw=sz*.025; /* med: 중간 굵기(500)가 없는 폰트는 테두리를 살짝 덧그려 한 단계 굵게 */if(!lw)return;ctx.save();ctx.strokeStyle=ctx.fillStyle;ctx.lineJoin='round';ctx.lineWidth=lw;ctx.strokeText(ch,x,y);ctx.restore()}
 const isDark=h=>{const n=parseInt(String(h).slice(1),16);return((n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114)<128};
 /* 제목 단계: 본문 크기 대비 비율 · 굵기 (본문 20 기준 26 / 22 / 20 / 17) */
 let TITLE_SCALE=1.3,TITLE_W=800,HEAD={1:{s:1.1,w:700},2:{s:1,w:600},3:{s:.85,w:500}};
