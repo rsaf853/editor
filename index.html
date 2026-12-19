@@ -847,7 +847,7 @@ function build0(){
    const side=sideOf(b.name),padX=Math.round(size*.8),padY=Math.round(size*.5),maxT=Math.floor(cwid*.82)-2*padX,lhB=lh*.95,slB=sl*.95;
    const wl=wrap(glyphs(b.g,size),maxT,0),sw=subs.map(sb=>wrap(glyphs(sb.g,size),maxT,0));
    const tw=Math.max(0,...wl.map(l=>l.w),...sw.flat().map(l=>l.w)),bw=Math.ceil(tw)+2*padX,bx=side?cwid-bw:0,tc=pickTc(col),id=++bubId;
-   const R0=Math.round(size*.85),sm=Math.round(size*.18),bub=pos=>({id,x:bx,w:bw,c:col,tc,pos,side,first:false,R:R0,rr:[!side&&!same?sm:R0,side&&!same?sm:R0,R0,R0]});
+   const R0=Math.round(size*.85),sm=Math.round(size*.18),bub=pos=>({id,x:bx,w:bw,c:col,tc,pos,side,first:false,R:R0,rr:[R0,R0,R0,R0]});
    if(!same)items.push({k:'line',l:empty(),x:0,w:cwid,h:ns*1.4,gap:gapB+(items.length?Math.round(size*.6):0),align:'left',sz:size,name:b.name,cc,chat:1,side,keepNext:true,grp:g});
    items.push({k:'line',l:empty(),x:bx,w:bw,h:padY,gap:Math.round(size*(same?.3:.2)),align:'left',sz:size,bub:bub('t'),keepNext:true,grp:g});
    wl.forEach((l,i)=>push(l,i,wl.length,{x:bx+padX,w:bw-2*padX,h:lhB,gap:0,sz:size,ex:{bub:bub('m')}}));
