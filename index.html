@@ -854,23 +854,15 @@ function build0(){
    sw.forEach(ls=>ls.forEach((l,i)=>push(l,i,ls.length,{x:bx+padX,w:bw-2*padX,h:slB,gap:i?0:2,sz:subSz,ex:{bub:bub('m')}})));
    items.push({k:'line',l:empty(),x:bx,w:bw,h:padY,gap:0,align:'left',sz:size,bub:bub('b'),grp:g});
   }else if(DV==='c5'){
-   /* C5: 한 덩어리 — 이름이 말풍선 안에 들어가고, 같은 사람이 이어서 말하면 한 말풍선에 묶음 */
+   /* C2: 연한 말풍선 — 같은 사람이 연달아 말해도 대사마다 말풍선을 따로 만들고, 이름은 첫 말풍선 위에만 */
    const side=sideOf(b.name),padX=Math.round(size*.8),padY=Math.round(size*.5),lhB=lh*.95,slB=sl*.95,maxT=Math.floor(cwid*.82)-2*padX;
-   const gb=[{b,subs,bi}];let kk=k;
-   while(blocks[kk]&&blocks[kk].k==='dlg'&&blocks[kk].name===b.name){
-    const nb=blocks[kk],ss=[];skip.add(kk);let q=kk+1;
-    while(blocks[q]&&(blocks[q].k==='sub'||(blocks[q].k==='blank'&&blocks[q+1]&&blocks[q+1].k==='sub'))){if(blocks[q].k==='sub')ss.push(blocks[q]);skip.add(q);q++}
-    gb.push({b:nb,subs:ss,bi:kk});kk=q}
-   gb.forEach(e=>{e.wl=wrap(glyphs(e.b.g,size),maxT,0);e.sw=e.subs.map(sb=>wrap(glyphs(sb.g,size),maxT,0))});
-   const ns9=ns*.9,nw=nameAdvs(b.name,fontOf(1,ns9,1),ns9).reduce((a,c)=>a+c,0)-NAME_LS*ns9;
-   const tw=Math.max(0,...gb.flatMap(e=>[...e.wl.map(l=>l.w),...e.sw.flat().map(l=>l.w)])),bw=Math.ceil(tw)+2*padX,bx=side?cwid-bw:0,id=++bubId,tint=mixHex(S.bg,col,.15);
+   const wl=wrap(glyphs(b.g,size),maxT,0),sw=subs.map(sb=>wrap(glyphs(sb.g,size),maxT,0));
+   const tw=Math.max(0,...wl.map(l=>l.w),...sw.flat().map(l=>l.w)),bw=Math.ceil(tw)+2*padX,bx=side?cwid-bw:0,id=++bubId,tint=mixHex(S.bg,col,.15);
    const bub=pos=>({id,x:bx,w:bw,c:tint,pos,side,first:false,R:Math.round(size*.85),keep:1});
-   const pushB=(bk,l,i,n,o)=>{push(l,i,n,o);items[items.length-1].blk=bk};
-   items.push({k:'line',l:empty(),x:0,w:cwid,h:ns*1.4,gap:gapB+(items.length?Math.round(size*.6):0),align:'left',sz:size,name:b.name,cc,chat:1,side,nx:side?cwid:0,ncol:cc||S.cSub,keepNext:true,grp:g});
-   items.push({k:'line',l:empty(),x:bx,w:bw,h:padY,gap:Math.round(size*.2),align:'left',sz:size,bub:bub('t'),keepNext:true,grp:g});
-   gb.forEach((e,ei)=>{
-    e.wl.forEach((l,i)=>pushB(e.bi,l,i,e.wl.length,{x:bx+padX,w:bw-2*padX,h:lhB,gap:i?0:(ei?Math.round(size*.5):2),sz:size,ex:{bub:bub('m')}}));
-    e.sw.forEach(ls=>ls.forEach((l,i)=>pushB(e.bi,l,i,ls.length,{x:bx+padX,w:bw-2*padX,h:slB,gap:i?0:2,sz:subSz,ex:{bub:bub('m')}})))});
+   if(!same)items.push({k:'line',l:empty(),x:0,w:cwid,h:ns*1.4,gap:gapB+(items.length?Math.round(size*.6):0),align:'left',sz:size,name:b.name,cc,chat:1,side,nx:side?cwid:0,ncol:cc||S.cSub,keepNext:true,grp:g});
+   items.push({k:'line',l:empty(),x:bx,w:bw,h:padY,gap:Math.round(size*(same?.3:.2)),align:'left',sz:size,bub:bub('t'),keepNext:true,grp:g});
+   wl.forEach((l,i)=>push(l,i,wl.length,{x:bx+padX,w:bw-2*padX,h:lhB,gap:0,sz:size,ex:{bub:bub('m')}}));
+   sw.forEach(ls=>ls.forEach((l,i)=>push(l,i,ls.length,{x:bx+padX,w:bw-2*padX,h:slB,gap:i?0:2,sz:subSz,ex:{bub:bub('m')}})));
    items.push({k:'line',l:empty(),x:bx,w:bw,h:padY,gap:0,align:'left',sz:size,bub:bub('b'),grp:g});
   }else if(DV==='c6'||DV==='c8'){
    /* C6: 이니셜 원 + 연한 말풍선 / C8: 말풍선 없이 바깥쪽 막대 */
