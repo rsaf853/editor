@@ -586,7 +586,7 @@ function dlgDeco(ctx,it,ox,y,p){
   ctx.font=f;ctx.fillStyle=a.tc;fillG(ctx,a.ch,cx-cw(a.ch,f)/2,cy+fs*.36,f,fs,0,1)}
  if(it.name){
   let ns=nameSize(),str=it.name,col=it.cc||S.cAccent,nx=ox+(it.bp||0),sp=NAME_LS*ns;
-  if(it.chat){ns*=.9;col=S.cSub;sp=NAME_LS*ns}
+  if(it.chat||it.nsm){ns*=.9;sp=NAME_LS*ns}if(it.chat)col=S.cSub;
   if(it.ncol)col=it.ncol;
   if(it.nameC){str=it.name.toUpperCase();ns*=.82;sp=.22*ns}
   const nf=fontOf(1,ns,1),nb=y+it.h/2+ns*.36,cs=[...str],a=cs.map((ch,i)=>cw(ch,nf)+(it.nameC?0:kern(ch,cs[i+1],nf))+sp),tw=a.reduce((q,c)=>q+c,0)-sp;
@@ -886,7 +886,7 @@ function build0(){
    subs.forEach(sb=>{const ls=wrap(glyphs(sb.g,size),tw,0);ls.forEach((l,i)=>push(l,i,ls.length,{x,w:tw,h:sl,gap:i?0:2,sz:subSz,align:'center'}))});
   }else{/* l1 / l2 */
    const bp=BARW+BARGAP,bar={c:col,w:BARW},l2=DV==='l2',x=l2?bp:bp+nameCol,w=cwid-x;
-   if(l2&&!same)items.push({k:'line',l:empty(),x,w,h:ns*1.5,gap:gapB,align:'left',sz:size,name:b.name,cc,bp,bar,keepNext:true,grp:g});
+   if(l2&&!same)items.push({k:'line',l:empty(),x,w,h:ns*1.5,gap:gapB,align:'left',sz:size,name:b.name,cc,bp,bar,nsm:1,keepNext:true,grp:g});
    const wl=wrap(glyphs(b.g,size),w,0);
    wl.forEach((l,i)=>push(l,i,wl.length,{x,w,h:lh,gap:i?0:(l2&&!same?0:gapB),sz:size,ex:{bar,bp,...(!l2&&!same&&i===0?{name:b.name,cc}:{})}}));
    subs.forEach(sb=>{const ls=wrap(glyphs(sb.g,size),w,0);ls.forEach((l,i)=>push(l,i,ls.length,{x,w,h:sl,gap:i?0:2,sz:subSz,ex:{bar,bp}}))});
