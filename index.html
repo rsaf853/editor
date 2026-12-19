@@ -360,7 +360,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
     <button id="undo" title="되돌리기 (Ctrl+Z)" disabled><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3.5 2.5 6 5 8.5"/><path d="M2.8 6H9a3 3 0 0 1 0 6H7"/></svg></button>
     <button id="redo" title="다시 하기 (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3.5 11.5 6 9 8.5"/><path d="M11.2 6H5a3 3 0 0 0 0 6h2"/></svg></button>
    </div>
-   <textarea id="text" spellcheck="false" placeholder="♡ 이름|대사 ⮑ 번역/(번역) 복붙시 자동 <sub> 변환!&#10;♡ 2페이지 뷰 & PC 사이드바 기능 추가&#10;♡ 폰트 5종 (KBO·이사만루·넥슨 Lv.2·카트라이더·말랑말랑)"></textarea>
+   <textarea id="text" spellcheck="false" placeholder="♡ 이름|대사 ⮑ 번역/(번역) 복붙시 자동 <sub> 변환!&#10;♡ 2페이지 뷰 기능 추가&#10;♡ 폰트 5종 (KBO·이사만루·넥슨 Lv.2·카트라이더·말랑말랑)"></textarea>
    <div class="rh" id="rh" title="드래그해서 높이 조절"><i></i></div>
    </div>
    <p class="hint">
@@ -785,7 +785,7 @@ function build0(){
   const liW=isL?Math.ceil(cw(b.mark,fontOf(0,size))+size*.5):0;
   const x=isD?nameCol:isQ?QUOTE_PAD:isL?liW:0,w=cwid-x;
   const gs=glyphs(b.g,size);
-  const first=((b.k==='p'&&!b.g.some(c=>c.head))||(isQ&&!SECRET))?S.indent:0;
+  const first=(b.k==='p'&&!b.g.some(c=>c.head))?S.indent:0;
   const al=(isD||isL)&&S.align==='center'?'left':S.align;
   const lhh=isS?lh*SUB_SCALE:lh;
   const hl=b.hl||0,HL=hl?HEAD[hl]:null,head=!!hl,wl=wrap(gs,w,first);
@@ -989,7 +989,7 @@ function draw0(ctx,p,total,scale){
    ctx.font=f;ctx.fillStyle=SECRET_R?(isDark(S.bg)?'#ffffff':'#000000'):S.cAccent;let nx=ox;nm.forEach((ch,i)=>{fillG(ctx,ch,nx,nb,f,ns,0,1);nx+=a[i]});
    if(SECRET_K){ctx.fillStyle=mixHex(S.bg,S.cSub,.41);const dl=S.size*1.25;ctx.fillRect(ox+F_ND-1.5,y+(it.h-dl)/2,1.5,dl)}}
   else if(it.name){const ns=nameSize(),nb=y+it.h/2+ns*.36;/* 줄 가운데 기준은 그대로 */const nf=fontOf(1,ns,1);ctx.font=nf;ctx.fillStyle=S.cAccent;const a=nameAdvs(it.name,nf,ns);let nx=ox;[...it.name].forEach((ch,i)=>{fillG(ctx,ch,nx,nb,nf,ns,0,1);nx+=a[i]})}
-  if(it.mark){ctx.font=fontOf(0,S.size);ctx.fillStyle=S.cText;ctx.fillText(it.mark,ox,base)}
+  if(it.mark){const fs=S.size,cy=base-fs*.34;ctx.save();ctx.fillStyle=S.cPoint||S.cAccent;ctx.beginPath();ctx.arc(ox+fs*.16,cy,fs*.14,0,Math.PI*2);ctx.fill();ctx.restore()}
   const avail=it.w-(it.indent||0);
   let x=ox+it.x+(it.indent||0),extra=0,spaces=0;
   if(it.align==='center')x+=(avail-l.w)/2;
