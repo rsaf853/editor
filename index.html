@@ -400,7 +400,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--fg);
   <div class="sec a" style="--i:2">
    <div class="lab">CHARACTERS</div>
    <div class="chs">
-    <div class="chh f"><label>대사 스타일</label><div class="seg" id="dlgV"><button type="button" data-v="a">기본</button><button type="button" data-v="c8">A</button><button type="button" data-v="l2">B</button><button type="button" data-v="c">C1</button><button type="button" data-v="c5">C2</button></div></div>
+    <div class="chh f"><label>대사 스타일</label><div class="seg" id="dlgV"><button type="button" data-v="a">기본</button><button type="button" data-v="c8">A</button><button type="button" data-v="l2">B</button><button type="button" data-v="c">C1</button><button type="button" data-v="c5">C2</button><button type="button" data-v="d">D</button></div></div>
     <div id="chList"></div>
     <div class="chadd"><input type="text" id="chN" placeholder="캐릭터 이름" autocomplete="off"><button class="cadd" id="chAdd" type="button" aria-label="캐릭터 추가" title="추가"><svg viewBox="0 0 14 14" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 2v10M2 7h10"/></svg></button></div>
     <button class="cbtn cdash" id="chScan" type="button"><span class="plus">+</span>본문에서 이름 불러오기</button>
@@ -588,7 +588,7 @@ function dlgDeco(ctx,it,ox,y,p){
   let ns=nameSize(),str=it.name,col=it.cc||S.cAccent,nx=ox+(it.bp||0),sp=NAME_LS*ns;
   if(it.chat||it.nsm){ns*=.9;sp=NAME_LS*ns}if(it.chat)col=S.cSub;
   if(it.ncol)col=it.ncol;
-  if(it.nameC){str=it.name.toUpperCase();ns*=.82;sp=.22*ns}
+  if(it.nameC){str=it.name.toUpperCase();ns*=.82;sp=.2*ns}
   const nf=fontOf(1,ns,1),nb=y+it.h/2+ns*.36,cs=[...str],a=cs.map((ch,i)=>cw(ch,nf)+(it.nameC?0:kern(ch,cs[i+1],nf))+sp),tw=a.reduce((q,c)=>q+c,0)-sp;
   if(it.nameC)nx=ox+(p.cwid-tw)/2;else if(it.chat&&it.nx!=null)nx=ox+(it.side?it.nx-tw:it.nx);else if(it.chat&&it.side)nx=ox+p.cwid-tw;
   ctx.font=nf;ctx.fillStyle=col;cs.forEach((ch,i)=>{fillG(ctx,ch,nx,nb,nf,ns,0,1);nx+=a[i]})}
@@ -878,7 +878,7 @@ function build0(){
    wl.forEach((l,i)=>push(l,i,wl.length,{x:tx,w:tw2,h:lhB,gap:0,sz:size,align:al,ex:{bub:bub('m')}}));
    sw.forEach(ls=>ls.forEach((l,i)=>push(l,i,ls.length,{x:tx,w:tw2,h:slB,gap:i?0:2,sz:subSz,align:al,ex:{bub:bub('m')}})));
    items.push({k:'line',l:empty(),x:bx,w:bw,h:padY,gap:0,align:'left',sz:size,bub:bub('b'),grp:g});
-  }else if(DV==='s'){
+  }else if(DV==='s'||DV==='d'){/* D: 시나리오 — 이름(대문자·넓은 자간·지정색)과 대사 모두 가운데 정렬 */
    const tw=Math.round(cwid*.76),x=Math.round((cwid-tw)/2);
    if(!same)items.push({k:'line',l:empty(),x,w:tw,h:ns*1.5,gap:gapB+(items.length?Math.round(size*.6):0),align:'center',sz:size,name:b.name,cc,nameC:1,keepNext:true,grp:g});
    const wl=wrap(glyphs(b.g,size),tw,0);
@@ -1525,19 +1525,24 @@ function ask(title,msg,ok,input){return new Promise(res=>{const d=$('#dlg'),y=$(
  const key=e=>{if(e.key==='Escape'){e.preventDefault();done(false)}};
  y.onclick=()=>done(true);n.onclick=()=>done(false);d.onclick=e=>{if(e.target===d)done(false)};document.addEventListener('keydown',key)})}
 /* ---- 프리셋: 스타일 + 출처 글자 (글·제목·이미지·위치는 제외) ---- */
+/* 이름별 지정색 기억 (본문을 새로 붙여도 같은 이름이면 예전 색으로) */
+const CH_MEM='rosie_compact_chcolors',CH_HEX=/^#[0-9a-f]{6}$/i;
+function chMemGet(){try{const o=JSON.parse(localStorage.getItem(CH_MEM)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return{}}}
+function chMemSave(a){try{const o=chMemGet();(Array.isArray(a)?a:[]).forEach(c=>{const n=((c&&c.n)||'').trim();if(n&&CH_HEX.test(c.c||''))o[n]=c.c});localStorage.setItem(CH_MEM,JSON.stringify(o))}catch(e){}}
+function chMerge(cur,pre){if(!Array.isArray(pre)||!pre.length)return cur;chMemSave(pre);const o=cur.map(c=>({...c}));pre.forEach(pc=>{const n=(pc.n||'').trim(),i=o.findIndex(c=>(c.n||'').trim()===n);if(i>=0){o[i].c=pc.c;if(pc.s==='L'||pc.s==='R')o[i].s=pc.s}else o.push({...pc})});return o}
 const P_KEY='rosie_compact_presets',P_SKIP=['title','text','bgOX','bgOY','imOX','imOY'];
 const pGet=()=>{try{return JSON.parse(localStorage.getItem(P_KEY)||'[]')}catch(e){return[]}};
 const pPut=a=>{try{localStorage.setItem(P_KEY,JSON.stringify(a));return true}catch(e){toast('저장하지 못했어요');return false}};
 const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function pDraw(){$('#pl').innerHTML=pGet().map((p,i)=>`<div class="pc"><button data-i="${i}" title="불러오기">${escH(p.name)}</button><button data-x="${i}" aria-label="삭제">×</button></div>`).join('')}
 $('#pSave').addEventListener('click',async()=>{
- const name=await ask('프리셋 저장','지금 스타일과 출처를 프리셋으로 저장할까요?<small>글, 제목, 이미지는 저장되지 않아요.</small>','SAVE','');if(!name)return;
- const st={};Object.keys(DEF).forEach(k=>{if(!P_SKIP.includes(k))st[k]=S[k]});
+ const name=await ask('프리셋 저장','지금 스타일과 출처를 프리셋으로 저장할까요?<small>글, 제목, 이미지는 저장되지 않아요. 이름별 지정색은 함께 저장돼요.</small>','SAVE','');if(!name)return;
+ const st={};Object.keys(DEF).forEach(k=>{if(!P_SKIP.includes(k))st[k]=S[k]});if(Array.isArray(S.chars)&&S.chars.length)st.chars=S.chars.map(c=>({...c}));
  const a=pGet(),i=a.findIndex(p=>p.name===name);if(i>=0)a[i].s=st;else a.push({name,s:st});
  if(pPut(a)){pDraw();toast('SAVED')}});
 $('#pl').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const a=pGet();
  if(b.dataset.x!=null){const p=a[+b.dataset.x];if(!p||!await ask('DELETE',`"${escH(p.name)}" 프리셋을 지울까요?`,'DELETE'))return;a.splice(+b.dataset.x,1);if(pPut(a)){pDraw();toast('DELETED')}return}
- const p=a[+b.dataset.i];if(!p)return;S={...S,...fixCanvas({...p.s})};normCanvas();persist();sync();clearMeasure();loadFonts();render();toast('LOADED')});
+ const p=a[+b.dataset.i];if(!p)return;const prevCh=Array.isArray(S.chars)?S.chars:[];S={...S,...fixCanvas({...p.s})};S.chars=chMerge(prevCh,p.s.chars);normCanvas();persist();sync();clearMeasure();loadFonts();render();if(window.chRepaint)window.chRepaint();toast('LOADED')});
 pDraw();
 $('#reset').addEventListener('click',async()=>{if(!await ask('RESET','설정을 처음 상태로 돌릴까요?<small>글, 제목, 이름·출처는 그대로 남아요.</small>','RESET'))return;toast('RESET');S={...DEF,title:S.title,text:S.text,fName:S.fName,fSrc:S.fSrc};persist();sync();clearMeasure();loadFonts();render()});
 
@@ -1765,7 +1770,8 @@ sync();render();loadFonts();hSnap(true);
  /* 좌/우: 저장된 값이 없으면 순서대로 번갈아(L,R,L…) */
  const get=()=>Array.isArray(S.chars)?S.chars.map((c,i)=>({...c,s:c.s==='L'||c.s==='R'?c.s:(i%2?'R':'L')})):[];
  if(Array.isArray(S.chars)&&S.chars.some(c=>c.s!=='L'&&c.s!=='R')){S.chars=get();persist()}
- if(!['a','c8','l2','c','c5'].includes(S.dlgV||'a')){S.dlgV='a';persist()}
+ if(!['a','c8','l2','c','c5','d'].includes(S.dlgV||'a')){S.dlgV='a';persist()}
+ const sc=a=>{set('chars',a);chMemSave(a)};
  const mark=()=>dv.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.dlgV||'a')));
  function paintList(){
   list.textContent='';
@@ -1779,8 +1785,8 @@ sync();render();loadFonts();hSnap(true);
    const sg=document.createElement('div');sg.className='seg';
    [['L','왼쪽'],['R','오른쪽']].forEach(([v,t])=>{
     const bt=document.createElement('button');bt.type='button';bt.textContent=v;bt.setAttribute('aria-label',c.n+' 말풍선 '+t);bt.classList.toggle('on',c.s===v);
-    bt.addEventListener('click',()=>{const a=get();a[i].s=v;set('chars',a);paintList()});sg.append(bt)});
-   ci.addEventListener('input',()=>{const a=get();a[i].c=ci.value;cd.textContent=ci.value.toUpperCase();set('chars',a)});
+    bt.addEventListener('click',()=>{const a=get();a[i].s=v;sc(a);paintList()});sg.append(bt)});
+   ci.addEventListener('input',()=>{const a=get();a[i].c=ci.value;cd.textContent=ci.value.toUpperCase();sc(a)});
    r.append(l,sg);list.append(r);
   });
  }
@@ -1788,16 +1794,17 @@ sync();render();loadFonts();hSnap(true);
  const pend=new Set();
  const namesNow=()=>{const n=new Set();try{parse(S.text||'').forEach(b=>{if(b.k==='dlg')n.add(b.name.trim())})}catch(e){}return n};
  const sweep=()=>{const now=namesNow(),a=get(),k=a.filter(c=>{const n=(c.n||'').trim();if(now.has(n)){pend.delete(n);return true}return pend.has(n)});
-  if(k.length!==a.length){set('chars',k);paintList()}};
+  if(k.length!==a.length){sc(k);paintList()}};
  let swT=0;onText=()=>{clearTimeout(swT);swT=setTimeout(sweep,600)};
  const addName=n=>{n=(n||'').trim();if(!n)return false;const a=get();if(a.some(c=>c.n===n))return false;
-  const col=PAL.find(p=>!a.some(c=>String(c.c).toLowerCase()===p.toLowerCase()))||PAL[a.length%PAL.length];
-  a.push({n,c:col,s:a.length&&a[a.length-1].s==='L'?'R':'L'});set('chars',a);return true};
+  const mem=chMemGet()[n],col=CH_HEX.test(mem||'')?mem:(PAL.find(p=>!a.some(c=>String(c.c).toLowerCase()===p.toLowerCase()))||PAL[a.length%PAL.length]);
+  a.push({n,c:col,s:a.length&&a[a.length-1].s==='L'?'R':'L'});sc(a);return true};
  const add=()=>{const v=inp.value;if(addName(v)){pend.add(v.trim());inp.value='';paintList()}};
  $('#chAdd').addEventListener('click',add);
  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
  $('#chScan').addEventListener('click',()=>{namesNow().forEach(addName);paintList()});
  dv.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;set('dlgV',b.dataset.v);mark()});
+ chMemSave(S.chars);window.chRepaint=()=>{paintList();mark()};
  paintList();mark();sweep();
 }
 </script>
