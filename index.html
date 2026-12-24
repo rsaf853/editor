@@ -756,6 +756,11 @@ function glyphs0(g,size,forceBold){
 }
 function wrap(gs,avail,first){
  const ls=S.ls,lines=[];let cur=[],cw_=0;
+ /* 줄바꿈된 하이라이트도 줄마다 양옆 여백 유지 */
+ gs=gs.map(x=>x.cl||x.cr?{...x,w:x.w-(x.cl||0)-(x.cr||0),lp:x.cl?0:x.lp,cl:0,cr:0}:x);
+ const nx=new Map(gs.map((x,i)=>[x,gs[i+1]]));
+ const padL=x=>!SECRET&&x.h&&!x.lp?HI_PAD:0,padR=x=>!SECRET&&x.h&&nx.get(x)&&nx.get(x).h?HI_PAD:0;
+ const fit=(add,w)=>cw_+w-ls+padL(cur[0]||add[0])+padR(add[add.length-1])<=lim();
  const adv=x=>x.w+ls;
  const words=[];let wd=[];
  for(const x of gs){if(x.ch===' '){if(wd.length)words.push(wd);words.push([x]);wd=[]}else wd.push(x)}
@@ -765,11 +770,15 @@ function wrap(gs,avail,first){
  for(const w of words){
   if(w[0].ch===' '){if(cur.length){cur.push(w[0]);cw_+=adv(w[0])}continue}
   const ww=w.reduce((s,x)=>s+adv(x),0);
-  if(cw_+ww-ls<=lim()){cur.push(...w);cw_+=ww;continue}
-  if(cur.length&&ww-ls<=lim()){nl();cur.push(...w);cw_=ww;continue}
-  for(const x of w){if(cur.length&&cw_+adv(x)-ls>lim())nl();cur.push(x);cw_+=adv(x)}
+  if(fit(w,ww)){cur.push(...w);cw_+=ww;continue}
+  if(cur.length&&ww-ls+padL(w[0])+padR(w[w.length-1])<=lim()){nl();cur.push(...w);cw_=ww;continue}
+  for(const x of w){if(cur.length&&!fit([x],adv(x)))nl();cur.push(x);cw_+=adv(x)}
  }
  if(cur.length||!lines.length)nl();
+ for(const l of lines){if(!l.length)continue;
+  let a=l[0],n=padL(a);if(n)l[0]={...a,w:a.w+n,lp:n,cl:n};
+  const z=l.length-1,m=padR(nx.has(l[z])?l[z]:a);if(m)l[z]={...l[z],w:l[z].w+m,cr:m};
+ }
  return lines.map((l,i)=>({gs:l,w:l.reduce((s,x)=>s+adv(x),0)-(l.length?ls:0),first:i===0,last:i===lines.length-1,sp:sps[i]||null}));
 }
 
